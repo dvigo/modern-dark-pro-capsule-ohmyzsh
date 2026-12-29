@@ -1,5 +1,7 @@
 # 🎨 Modern Dark Pro Capsule — Zsh & Oh My Zsh Theme
 
+[![CI](https://github.com/dvigo/modern-dark-pro-capsule-ohmyzsh/actions/workflows/ci.yml/badge.svg)](https://github.com/dvigo/modern-dark-pro-capsule-ohmyzsh/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/dvigo/modern-dark-pro-capsule-ohmyzsh?color=64b5f6)](https://github.com/dvigo/modern-dark-pro-capsule-ohmyzsh/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Zsh](https://img.shields.io/badge/Zsh-v5.8%2B-blue.svg?logo=zsh&logoColor=white)](https://www.zsh.org/)
 [![Oh My Zsh](https://img.shields.io/badge/Oh_My_Zsh_%26_Pure_Zsh-Compatible-green.svg?logo=ohmyzsh&logoColor=white)](https://ohmyz.sh/)
@@ -363,6 +365,8 @@ bash tests/check-colors.sh
 
 ---
 
-## 📄 License
+## 📄 Changelog & License
+
+See [CHANGELOG.md](CHANGELOG.md) for release history.
 
 This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.

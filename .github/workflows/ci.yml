@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Zsh (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y zsh
+
+      - name: Check Zsh syntax
+        run: |
+          zsh -n modern-dark-pro-capsule.zsh-theme
+          zsh -n modern-dark-pro-capsule.plugin.zsh
+
+      - name: Check Bash syntax
+        run: |
+          bash -n install.sh
+          bash -n wizard.sh
+          bash -n lib/wizard-colors.sh
+          bash -n lib/wizard-menu.sh
+
+      - name: Verify plugin entrypoint loads in Zsh
+        run: |
+          zsh -fc 'source ./modern-dark-pro-capsule.plugin.zsh && _modern_dark_pro_precmd && [[ -n "$PROMPT" ]]'
+
+      - name: Verify LF line endings
+        run: |
+          ! grep -rn $'\r' install.sh wizard.sh modern-dark-pro-capsule.zsh-theme modern-dark-pro-capsule.plugin.zsh lib/
+
+      - name: Run color & wizard test suite
+        run: bash tests/check-colors.sh

@@ -1,6 +1,7 @@
 # 🎨 Modern Dark Pro Capsule — Zsh & Oh My Zsh Theme
 
 [![CI](https://github.com/dvigo/modern-dark-pro-capsule-ohmyzsh/actions/workflows/ci.yml/badge.svg)](https://github.com/dvigo/modern-dark-pro-capsule-ohmyzsh/actions/workflows/ci.yml)
+[![Live Playground](https://img.shields.io/badge/Live_Playground-Try_in_Browser-64b5f6?logo=googlechrome&logoColor=white)](https://dvigo.github.io/modern-dark-pro-capsule-ohmyzsh/)
 [![Release](https://img.shields.io/github/v/release/dvigo/modern-dark-pro-capsule-ohmyzsh?color=64b5f6)](https://github.com/dvigo/modern-dark-pro-capsule-ohmyzsh/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Zsh](https://img.shields.io/badge/Zsh-v5.8%2B-blue.svg?logo=zsh&logoColor=white)](https://www.zsh.org/)
@@ -17,6 +18,9 @@ Works with **Oh My Zsh**, **Zinit**, **Antidote**, **Antigen**, **Zimfw**, **She
 ## 📸 Preview
 
 ![Capsule Theme Preview](preview.png)
+
+> [!TIP]
+> **Try before installing:** Customize palettes, capsule styles, layouts, and copy your ready-to-use `~/.zshrc` snippet in the **[Interactive Browser Playground →](https://dvigo.github.io/modern-dark-pro-capsule-ohmyzsh/)**
 
 ---
 
@@ -47,10 +51,23 @@ Works with **Oh My Zsh**, **Zinit**, **Antidote**, **Antigen**, **Zimfw**, **She
 | Highlight | Modern Dark Pro Capsule |
 | :--- | :--- |
 | **Runtime footprint** | Pure Zsh script — zero binaries to compile or update |
+| **Prompt render latency** | **~0.34 ms** full `precmd` outside Git repos; **~0.4 ms** prompt rendering with zero subshell forks |
 | **Git diff at a glance** | Built-in file count + `+insertions -deletions` pill & rebase/merge state |
 | **Clickable terminal UX** | Native OSC 8 links on both path and remote Git branch |
-| **Setup experience** | Full-screen live-preview wizard + custom 256-color editor in 5 languages |
+| **Setup experience** | Full-screen live-preview wizard + [browser playground](https://dvigo.github.io/modern-dark-pro-capsule-ohmyzsh/) + custom 256-color editor in 5 languages |
 | **Framework freedom** | Works natively with Oh My Zsh, Zinit, Antidote, Antigen, Zimfw, Sheldon, or pure Zsh |
+
+---
+
+## ⚡ Performance
+
+All prompt formatting, width calculation, padding (`printf -v`), path truncation, OSC 8 URL encoding, Kubernetes context parsing, and virtualenv detection run natively in **pure Zsh** via `REPLY` variable passing and precomputed `precmd` variables — with **zero `$(...)` command substitutions inside `PROMPT`** and zero `stty` / `tput` / `grep` / `awk` / `basename` forks:
+
+| Scenario | Measured Avg Latency (Apple Silicon, Zsh 5.9) |
+| :--- | :--- |
+| **Full `precmd` (non-Git directory)** | **0.34 ms** *(pure-Zsh `.git` ancestor guard skips spawning `git`)* |
+| **Prompt assembly & padding (`_modern_dark_pro_setup_prompt`)** | **0.4–0.5 ms** |
+| **Runtimes detection (Node / Go / Rust / Terraform)** | **Cached** — only refreshed when `$PWD` or `$PATH` changes |
 
 ---
 
@@ -137,6 +154,8 @@ git -C "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/themes/modern-dark-pro-capsule" p
 ## 🧙‍♂️ Interactive Setup Wizard (`wizard.sh`)
 
 The theme includes an interactive terminal setup tool: one full-screen menu with a **live preview** of your prompt, where you can jump to any setting in any order. It starts from your current `~/.zshrc` settings and detects your OS language automatically.
+
+![Interactive Setup Wizard Demo](assets/wizard-demo.gif)
 
 ### Run Wizard Anytime:
 ```bash

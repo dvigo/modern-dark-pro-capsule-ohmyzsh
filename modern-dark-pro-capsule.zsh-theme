@@ -5,6 +5,9 @@
 # Repository: https://github.com/dvigo/modern-dark-pro-capsule-ohmyzsh
 # ------------------------------------------------------------------------------
 
+# Ensure prompt variable expansion works in standalone pure Zsh (outside Oh My Zsh)
+setopt prompt_subst
+
 # Color Palette Configurator
 # Detects truecolor support and falls back to standard 256-color codes if not supported.
 if [[ "${COLORTERM}" == "truecolor" || "${COLORTERM}" == "24bit" ]]; then
@@ -242,20 +245,44 @@ _MODERN_DARK_PRO_GIT_UNTRACKED=0
 
 # Updates git cache in precmd to keep the prompt blazingly fast
 function _modern_dark_pro_update_git() {
-  # Avoid executing commands if not inside Git repository
-  if ! git rev-parse --is-inside-work-tree &>/dev/null; then
+  # Fast pure-Zsh check for .git in PWD or any ancestor (zero forks outside Git repos)
+  if [[ -z "${GIT_DIR}" ]]; then
+    local check_dir="${PWD}" found_git=0
+    while true; do
+      if [[ -e "${check_dir}/.git" ]]; then
+        found_git=1
+        break
+      fi
+      [[ "${check_dir}" == "/" || -z "${check_dir}" ]] && break
+      check_dir="${check_dir:h}"
+    done
+    if (( ! found_git )); then
+      _MODERN_DARK_PRO_GIT_BRANCH=""
+      return
+    fi
+  fi
+
+  # Single rev-parse call checks work-tree status and resolves git dir
+  local rev_info git_dir in_work_tree
+  rev_info=$(git rev-parse --is-inside-work-tree --git-dir 2>/dev/null)
+  in_work_tree="${rev_info%%$'\n'*}"
+  if [[ "${in_work_tree}" != "true" ]]; then
     _MODERN_DARK_PRO_GIT_BRANCH=""
     return
   fi
+  git_dir="${rev_info#*$'\n'}"
 
-  # Cache remote URL for speed
+  # Cache remote URL for speed (only recomputed on directory change)
   if [[ "${PWD}" != "${_MODERN_DARK_PRO_LAST_GIT_PWD}" ]]; then
     _MODERN_DARK_PRO_LAST_GIT_PWD="${PWD}"
     _MODERN_DARK_PRO_CACHED_GIT_REMOTE=""
     local remote_url
     remote_url=$(git config --get remote.origin.url 2>/dev/null)
     if [[ -z "${remote_url}" ]]; then
-      remote_url=$(git remote -v 2>/dev/null | head -n 1 | awk '{print $2}')
+      local remotes_out first_remote
+      remotes_out=$(git remote -v 2>/dev/null)
+      first_remote="${remotes_out%%$'\n'*}"
+      remote_url="${${=first_remote}[2]}"
     fi
     if [[ -n "${remote_url}" ]]; then
       # Convert remote URL to web URL
@@ -269,25 +296,23 @@ function _modern_dark_pro_update_git() {
     fi
   fi
 
+  # Single git status call for branch header, ahead/behind, and untracked count
+  local git_status_out branch_line
+  git_status_out=$(git status --porcelain -b 2>/dev/null)
+  branch_line="${git_status_out%%$'\n'*}"
 
-  # Get branch info
-  local branch_line
-  branch_line=$(git status --porcelain -b 2>/dev/null | head -n 1)
-  
   local ref=""
   if [[ "${branch_line}" =~ '^## No commits yet on (.+)$' ]]; then
     ref="${match[1]}"
   elif [[ "${branch_line}" =~ '^## ([^. ]+)' ]]; then
     ref="${match[1]}"
   fi
-  
+
   if [[ -z "${ref}" || "${ref}" == "HEAD" ]]; then
     ref=$(git rev-parse --short HEAD 2>/dev/null)
   fi
 
-  # Check active Git operations (Rebase, Merge, Cherry-Pick, Bisect)
-  local git_dir
-  git_dir=$(git rev-parse --git-dir 2>/dev/null)
+  # Check active Git operations (Rebase, Merge, Cherry-Pick, Bisect, Revert)
   if [[ -n "${git_dir}" ]]; then
     if [[ -d "${git_dir}/rebase-merge" ]]; then
       local step="" total=""
@@ -326,7 +351,7 @@ function _modern_dark_pro_update_git() {
   _MODERN_DARK_PRO_GIT_FILES=0
   _MODERN_DARK_PRO_GIT_INSERTIONS=0
   _MODERN_DARK_PRO_GIT_DELETIONS=0
-  
+
   local diff_stat
   diff_stat=$(git diff HEAD --shortstat 2>/dev/null)
   if [[ -n "${diff_stat}" ]]; then
@@ -341,10 +366,8 @@ function _modern_dark_pro_update_git() {
     fi
   fi
 
-  # Count untracked files natively in Zsh without process forks
+  # Count untracked files natively in Zsh from the same git status output
   _MODERN_DARK_PRO_GIT_UNTRACKED=0
-  local git_status_out
-  git_status_out=$(git status --porcelain 2>/dev/null)
   if [[ -n "${git_status_out}" ]]; then
     local -a untracked_lines
     untracked_lines=( ${(M)${(f)git_status_out}:#\?\?*} )
@@ -449,7 +472,7 @@ function _modern_dark_pro_ssh_capsule() {
 function _modern_dark_pro_venv_capsule() {
   local env_name=""
   if [[ -n "${VIRTUAL_ENV}" ]]; then
-    env_name=$(basename "${VIRTUAL_ENV}")
+    env_name="${VIRTUAL_ENV:t}"
   elif [[ -n "${CONDA_DEFAULT_ENV}" ]]; then
     env_name="${CONDA_DEFAULT_ENV}"
   fi
@@ -485,9 +508,18 @@ function _modern_dark_pro_tf_capsule() {
 
 function _modern_dark_pro_k8s_capsule() {
   local config_file="${KUBECONFIG:-$HOME/.kube/config}"
-  if [[ -f "${config_file}" ]]; then
-    local ctx
-    ctx=$(grep 'current-context:' "${config_file}" 2>/dev/null | awk '{print $2}')
+  if [[ -r "${config_file}" ]]; then
+    local line ctx=""
+    while IFS= read -r line; do
+      if [[ "${line}" == "current-context:"* ]]; then
+        ctx="${line#current-context:}"
+        ctx="${ctx#"${ctx%%[![:space:]]*}"}"
+        ctx="${ctx%"${ctx##*[![:space:]]}"}"
+        ctx="${ctx%\"}" ; ctx="${ctx#\"}"
+        ctx="${ctx%\'}" ; ctx="${ctx#\'}"
+        break
+      fi
+    done < "${config_file}"
     if [[ -n "${ctx}" ]]; then
       _modern_dark_pro_make_pill "#64b5f6" "${MODERN_DARK_PRO_K8S_SYMBOL}" "${ctx}"
     fi
@@ -515,7 +547,7 @@ function _modern_dark_pro_elapsed_capsule() {
   fi
 }
 
-# Formats directory path based on MODERN_DARK_PRO_PATH_STYLE configuration
+# Formats directory path based on MODERN_DARK_PRO_PATH_STYLE configuration (sets REPLY, zero subshells)
 function _modern_dark_pro_path() {
   local style="${MODERN_DARK_PRO_PATH_STYLE:-limit}"
   local depth="${MODERN_DARK_PRO_PATH_DEPTH:-3}"
@@ -531,7 +563,7 @@ function _modern_dark_pro_path() {
     
     # If path is just / or ~, return it directly
     if [[ ${len} -le 1 ]]; then
-      echo -n "${path_str}"
+      REPLY="${path_str//\%/%%}"
       return
     fi
     
@@ -550,14 +582,13 @@ function _modern_dark_pro_path() {
     
     local result="${(j:/:)shrunk_parts}"
     if [[ "${path_str:0:1}" == "/" && "${result:0:1}" != "/" ]]; then
-      echo -n "/${result}"
-    else
-      echo -n "${result}"
+      result="/${result}"
     fi
+    REPLY="${result//\%/%%}"
   elif [[ "${style}" == "limit" ]]; then
-    echo -n "%${depth}~"
+    REPLY="%${depth}~"
   else
-    echo -n "%~"
+    REPLY="%~"
   fi
 }
 
@@ -622,8 +653,8 @@ function _modern_dark_pro_update_runtimes() {
   _MODERN_DARK_PRO_CACHED_TF=""
   local -a tf_files
   tf_files=( *.tf(N) )
-  if [[ -f .terraform/environment ]]; then
-    _MODERN_DARK_PRO_CACHED_TF=$(cat .terraform/environment 2>/dev/null)
+  if [[ -r .terraform/environment ]]; then
+    _MODERN_DARK_PRO_CACHED_TF=$(< .terraform/environment)
   elif (( ${#tf_files} > 0 )); then
     _MODERN_DARK_PRO_CACHED_TF="default"
   fi
@@ -654,9 +685,9 @@ function _modern_dark_pro_precmd() {
         local secs
         (( mins = elapsed / 60 ))
         (( secs = elapsed - mins * 60 ))
-        _MODERN_DARK_PRO_ELAPSED_TIME_VAL=$(printf "%dm %.2fs" "${mins}" "${secs}")
+        printf -v _MODERN_DARK_PRO_ELAPSED_TIME_VAL "%dm %.2fs" "${mins}" "${secs}"
       else
-        _MODERN_DARK_PRO_ELAPSED_TIME_VAL=$(printf "%.1fs" "${elapsed}")
+        printf -v _MODERN_DARK_PRO_ELAPSED_TIME_VAL "%.1fs" "${elapsed}"
       fi
     else
       _MODERN_DARK_PRO_ELAPSED_TIME_VAL=""
@@ -667,7 +698,7 @@ function _modern_dark_pro_precmd() {
 
   # Dynamic prompt character coloring based on success/failure & root privilege check
   local char="${MODERN_DARK_PRO_CHAR}"
-  if [[ ${EUID:-$(id -u)} -eq 0 ]]; then
+  if [[ ${EUID} -eq 0 ]]; then
     char="#"
     _MODERN_DARK_PRO_PROMPT_CHAR="%F{${COLOR_ERROR}}${char}%f"
   elif [[ $exit_code -eq 0 ]]; then
@@ -676,28 +707,30 @@ function _modern_dark_pro_precmd() {
     _MODERN_DARK_PRO_PROMPT_CHAR="%F{${COLOR_ERROR}}${char}%f"
   fi
 
-  # Precompute expensive/dynamic prompt sections
+  # Precompute dynamic prompt sections (zero subshell overhead for path & rendering)
   _modern_dark_pro_update_git
   _modern_dark_pro_update_runtimes
-  _MODERN_DARK_PRO_PATH_VAL=$(_modern_dark_pro_path)
+  local REPLY=""
+  _modern_dark_pro_path
+  _MODERN_DARK_PRO_PATH_VAL="${REPLY}"
   
   # Generate OSC 8 URL for clickable path if enabled and not SSH session
   _MODERN_DARK_PRO_PATH_URL=""
   if [[ "${MODERN_DARK_PRO_CLICKABLE_PATH}" == "true" && -z "${SSH_CONNECTION}" && -z "${SSH_CLIENT}" && -z "${SSH_TTY}" ]]; then
-    local REPLY
+    REPLY=""
     _modern_dark_pro_urlencode "${PWD}"
     local escaped_url="${REPLY//\%/%%}"
     _MODERN_DARK_PRO_PATH_URL="file://${escaped_url}"
   fi
   
-  # Set up the prompt layout dynamically
+  # Precompute prompt line and update PROMPT/RPROMPT without $(...) command substitution
   _modern_dark_pro_setup_prompt
 }
 
-# Renders all active capsules in a space-separated sequence (zero subshells via REPLY)
+# Renders all active capsules in a space-separated sequence into REPLY (zero subshells)
 function _modern_dark_pro_prompt_line() {
   local -a capsules
-  local REPLY
+  local segment=""
   
   REPLY=""; _modern_dark_pro_ssh_capsule; [[ -n "${REPLY}" ]] && capsules+=("${REPLY}")
   REPLY=""; _modern_dark_pro_path_capsule; [[ -n "${REPLY}" ]] && capsules+=("${REPLY}")
@@ -714,15 +747,15 @@ function _modern_dark_pro_prompt_line() {
   REPLY=""; _modern_dark_pro_elapsed_capsule; [[ -n "${REPLY}" ]] && capsules+=("${REPLY}")
   
   # Join with a single space
-  echo -n "${(j: :)capsules}"
+  REPLY="${(j: :)capsules}"
 }
 
-# Helper to compute exact dynamic padding for first line
+# Helper to compute exact dynamic padding for first line into REPLY (zero subshells)
 function _modern_dark_pro_compute_first_line_padding() {
   local left="$1"
   
   if [[ "${MODERN_DARK_PRO_CLOCK_POSITION}" == "rprompt" ]]; then
-    echo -n "${left}"
+    REPLY="${left}"
     return
   fi
 
@@ -743,71 +776,67 @@ function _modern_dark_pro_compute_first_line_padding() {
   local clean_right="${expanded_right//$'\x1b'\[[0-9;]##[a-zA-Z]/}"
   local right_width=${(m)#clean_right}
   
-  # Determine dynamic terminal column width (fallback to stty / tput if COLUMNS is stale)
-  local cols="${COLUMNS:-0}"
-  local tty_cols=$(stty size 2>/dev/null | awk '{print $2}')
-  if [[ -n "${tty_cols}" && "${tty_cols}" -gt "${cols}" ]]; then
-    cols="${tty_cols}"
-  fi
-  local tput_c=$(tput cols 2>/dev/null)
-  if [[ -n "${tput_c}" && "${tput_c}" -gt "${cols}" ]]; then
-    cols="${tput_c}"
-  fi
-  [[ "${cols}" -le 0 ]] && cols=80
+  # Use Zsh native COLUMNS directly (zero stty/tput subshells)
+  local -i cols=${COLUMNS:-80}
+  (( cols <= 0 )) && cols=80
 
-  # Calculate required padding width (subtracting left/right width from terminal columns)
-  local pad_width=$(( cols - left_width - right_width ))
+  # Calculate required padding width using built-in printf -v
+  local -i pad_width=$(( cols - left_width - right_width ))
   local padding=" "
   if (( pad_width > 1 )); then
-    padding=""
-    for ((i=1; i<=pad_width; i++)); do
-      padding+=" "
-    done
+    printf -v padding '%*s' "${pad_width}" ''
   fi
   
-  echo -n "${left}${padding}${right}"
+  REPLY="${left}${padding}${right}"
 }
 
-# Renders the first line of the prompt for "classic" layout with a dynamic right-aligned clock
+# Renders the first line of the prompt for "classic" layout into REPLY
 function _modern_dark_pro_first_line() {
-  local left="%F{${COLOR_CONNECTOR}}┌─%f $(_modern_dark_pro_prompt_line)"
+  _modern_dark_pro_prompt_line
+  local left="%F{${COLOR_CONNECTOR}}┌─%f ${REPLY}"
   _modern_dark_pro_compute_first_line_padding "${left}"
 }
 
-# Renders the first line for "two-line" layout, dynamically right-aligning the clock if enabled
+# Renders the first line for "two-line" layout into REPLY
 function _modern_dark_pro_first_line_two_line() {
-  local left="$(_modern_dark_pro_prompt_line)"
+  _modern_dark_pro_prompt_line
+  local left="${REPLY}"
   
   if [[ "${MODERN_DARK_PRO_SHOW_CLOCK}" != "true" ]]; then
-    echo -n "${left}"
+    REPLY="${left}"
     return
   fi
   
   _modern_dark_pro_compute_first_line_padding "${left}"
 }
 
-# Sets up prompt and right prompt based on layout configuration
+# Sets up prompt and right prompt based on layout configuration (zero $(...) in PROMPT)
 function _modern_dark_pro_setup_prompt() {
   local layout="${MODERN_DARK_PRO_PROMPT_LAYOUT:-two-line}"
+  local REPLY=""
   
   if [[ "${layout}" == "classic" ]]; then
-    PROMPT='$(_modern_dark_pro_first_line)
-%F{${COLOR_CONNECTOR}}└─%f ${_MODERN_DARK_PRO_PROMPT_CHAR} '
+    _modern_dark_pro_first_line
+    _MODERN_DARK_PRO_TOP_LINE="${REPLY}"
+    PROMPT='${_MODERN_DARK_PRO_TOP_LINE}'$'\n''%F{${COLOR_CONNECTOR}}└─%f ${_MODERN_DARK_PRO_PROMPT_CHAR} '
     if [[ "${MODERN_DARK_PRO_CLOCK_POSITION}" == "rprompt" ]]; then
       RPROMPT='%F{${COLOR_CONNECTOR}}${MODERN_DARK_PRO_TIME_SYMBOL} %D{%H:%M:%S}%f'
     else
       RPROMPT=''
     fi
   elif [[ "${layout}" == "two-line" ]]; then
-    PROMPT='$(_modern_dark_pro_first_line_two_line)
-${_MODERN_DARK_PRO_PROMPT_CHAR} '
+    _modern_dark_pro_first_line_two_line
+    _MODERN_DARK_PRO_TOP_LINE="${REPLY}"
+    PROMPT='${_MODERN_DARK_PRO_TOP_LINE}'$'\n''${_MODERN_DARK_PRO_PROMPT_CHAR} '
     if [[ "${MODERN_DARK_PRO_CLOCK_POSITION}" == "rprompt" ]]; then
       RPROMPT='%F{${COLOR_CONNECTOR}}${MODERN_DARK_PRO_TIME_SYMBOL} %D{%H:%M:%S}%f'
     else
       RPROMPT=''
     fi
   else # single line layout
-    PROMPT='$(_modern_dark_pro_prompt_line) ${_MODERN_DARK_PRO_PROMPT_CHAR} '
+    _modern_dark_pro_prompt_line
+    _MODERN_DARK_PRO_TOP_LINE="${REPLY}"
+    PROMPT='${_MODERN_DARK_PRO_TOP_LINE} ${_MODERN_DARK_PRO_PROMPT_CHAR} '
     if [[ "${MODERN_DARK_PRO_SHOW_CLOCK}" == "true" ]]; then
       RPROMPT='%F{#666666}${MODERN_DARK_PRO_TIME_SYMBOL} %D{%H:%M:%S}%f'
     else

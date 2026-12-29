@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modern Dark Pro Capsule — Interactive Zsh Prompt Playground</title>
+  <meta name="description" content="Preview and customize the Modern Dark Pro Capsule Zsh & Oh My Zsh theme live in your browser. Zero-subshell capsule prompt with Git diff stats, OSC 8 links, and 5-language wizard." />
+  <meta property="og:title" content="Modern Dark Pro Capsule — Live Zsh Prompt Playground" />
+  <meta property="og:description" content="Interactive browser configurator for the zero-subshell capsule Zsh & Oh My Zsh theme." />
+  <meta property="og:image" content="https://raw.githubusercontent.com/dvigo/modern-dark-pro-capsule-ohmyzsh/main/assets/social-preview.png" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --bg-elev: #12161f;
+      --bg-card: #161b26;
+      --border: #262e3d;
+      --border-hover: #3b475e;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --blue: #64b5f6;
+      --green: #81c784;
+      --purple: #ba68c8;
+      --orange: #ffb74d;
+      --red: #e57373;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      background:
+        radial-gradient(900px 420px at 15% -5%, rgba(100, 181, 246, 0.12), transparent 60%),
+        radial-gradient(800px 420px at 85% 5%, rgba(129, 199, 132, 0.10), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--blue);
+    }
+
+    .version-pill {
+      background: rgba(100, 181, 246, 0.14);
+      border: 1px solid rgba(100, 181, 246, 0.35);
+      color: var(--blue);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    h1 {
+      font-size: clamp(1.6rem, 3vw, 2.25rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #f0f6fc;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.96rem;
+      max-width: 640px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+
+    .btn:hover {
+      border-color: var(--border-hover);
+      background: #1c2230;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--blue);
+      color: #0b0e14;
+      border-color: transparent;
+    }
+
+    .btn-primary:hover {
+      background: #7ec4f8;
+      color: #0b0e14;
+    }
+
+    /* Terminal Preview */
+    .terminal-wrap {
+      position: sticky;
+      top: 14px;
+      z-index: 20;
+      margin-bottom: 24px;
+    }
+
+    .terminal {
+      background: #14161b;
+      border: 1px solid #2d3544;
+      border-radius: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+
+    .terminal-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 16px;
+      background: #1c1f26;
+      border-bottom: 1px solid #2a2f3a;
+    }
+
+    .dots {
+      display: flex;
+      gap: 7px;
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+    }
+
+    .dot.r { background: #ff5f56; }
+    .dot.y { background: #ffbd2e; }
+    .dot.g { background: #27c93f; }
+
+    .terminal-title {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .osc-hint {
+      font-size: 11.5px;
+      color: #6e7681;
+    }
+
+    .terminal-body {
+      padding: 22px 24px 24px;
+      font-family: var(--mono);
+      font-size: 14.5px;
+      min-height: 118px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+      overflow-x: auto;
+    }
+
+    .prompt-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: nowrap;
+      white-space: nowrap;
+    }
+
+    .segments {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+
+    .pill-round {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+      line-height: 1.3;
+      position: relative;
+      transition: transform 0.12s ease;
+    }
+
+    .pill-bracket {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 2px;
+      font-weight: 500;
+      line-height: 1.3;
+      position: relative;
+    }
+
+    .pill-none {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 4px;
+      font-weight: 500;
+      line-height: 1.3;
+      position: relative;
+    }
+
+    .clickable {
+      cursor: pointer;
+    }
+
+    .clickable:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .clickable:hover::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 0;
+      background: #0d1117;
+      color: #e6edf3;
+      border: 1px solid #3b475e;
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      z-index: 30;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    .clock {
+      font-size: 13.5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .prompt-input-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .prompt-cmd {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 8px;
+      height: 17px;
+      background: var(--blue);
+      border-radius: 1.5px;
+      animation: blink 1.1s steps(1) infinite;
+      vertical-align: middle;
+    }
+
+    @keyframes blink {
+      0%, 50% { opacity: 0.85; }
+      51%, 100% { opacity: 0; }
+    }
+
+    .seg-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .seg-icon svg {
+      width: 14px;
+      height: 14px;
+      fill: currentColor;
+    }
+
+    /* Main Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .grid { grid-template-columns: 1fr; }
+      .terminal-wrap { position: static; }
+    }
+
+    .card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .card + .card {
+      margin-top: 16px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .control-group {
+      margin-bottom: 16px;
+    }
+
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: #c9d1d9;
+      margin-bottom: 8px;
+    }
+
+    .control-label code {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .segmented {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .seg-btn {
+      flex: 1 1 auto;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: #c9d1d9;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .seg-btn:hover {
+      border-color: var(--border-hover);
+    }
+
+    .seg-btn.active {
+      background: rgba(100, 181, 246, 0.16);
+      border-color: var(--blue);
+      color: #f0f6fc;
+      font-weight: 600;
+    }
+
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+      gap: 8px;
+    }
+
+    .chip-toggle {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.14s ease;
+    }
+
+    .chip-toggle.active {
+      border-color: rgba(129, 199, 132, 0.55);
+      background: rgba(129, 199, 132, 0.12);
+      color: #e6edf3;
+    }
+
+    .chip-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Custom palette editor */
+    .custom-colors {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #0e121a;
+      border: 1px solid var(--border);
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .custom-colors.visible {
+      display: grid;
+    }
+
+    .color-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: #c9d1d9;
+    }
+
+    .color-item select {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      max-width: 128px;
+    }
+
+    /* Code blocks */
+    .code-box {
+      position: relative;
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: #161b22;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .copy-btn {
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .copy-btn.copied {
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    pre {
+      padding: 14px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: #e6edf3;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      color: #f0f6fc;
+      border-color: var(--blue);
+      background: rgba(100, 181, 246, 0.14);
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 36px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .eco-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="eyebrow">
+          Zsh &amp; Oh My Zsh Theme
+          <span class="version-pill">v1.1.0</span>
+        </div>
+        <h1>Modern Dark Pro Capsule</h1>
+        <p class="subtitle">
+          Zero-subshell capsule prompt with Git diff stats, clickable OSC 8 links, and a 5-language interactive wizard. Configure your prompt below and copy your <code>~/.zshrc</code> snippet.
+        </p>
+      </div>
+      <div class="header-actions">
+        <a class="btn" href="https://github.com/dvigo/modern-dark-pro-capsule-ohmyzsh#readme" target="_blank" rel="noopener">Docs</a>
+        <a class="btn btn-primary" href="https://github.com/dvigo/modern-dark-pro-capsule-ohmyzsh" target="_blank" rel="noopener">★ Star on GitHub</a>
+      </div>
+    </header>
+
+    <!-- Live Terminal Preview -->
+    <div class="terminal-wrap">
+      <div class="terminal">
+        <div class="terminal-bar">
+          <div class="dots">
+            <span class="dot r"></span>
+            <span class="dot y"></span>
+            <span class="dot g"></span>
+          </div>
+          <div class="terminal-title">modern-dark-pro-capsule — zsh</div>
+          <div class="osc-hint" id="oscHint">Hover path or branch to test OSC 8 links</div>
+        </div>
+        <div class="terminal-body" id="terminalBody"></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- Left: Controls -->
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>Theme Configuration</span>
+            <button class="copy-btn" id="resetBtn" type="button">Reset Defaults</button>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Color Variant</span><code>MODERN_DARK_PRO_VARIANT</code></div>
+            <div class="segmented" data-key="variant">
+              <button class="seg-btn active" data-val="night" type="button">Night</button>
+              <button class="seg-btn" data-val="monokai" type="button">Monokai</button>
+              <button class="seg-btn" data-val="custom" type="button">Custom (256-color)</button>
+            </div>
+            <div class="custom-colors" id="customColors"></div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Capsule Style</span><code>MODERN_DARK_PRO_PILL_STYLE</code></div>
+            <div class="segmented" data-key="pillStyle">
+              <button class="seg-btn active" data-val="round" type="button">Round</button>
+              <button class="seg-btn" data-val="bracket" type="button">Bracket</button>
+              <button class="seg-btn" data-val="none" type="button">None</button>
+            </div>
+          </div>
+
+          <div class="control-group" id="pillFillGroup">
+            <div class="control-label"><span>Capsule Fill</span><code>MODERN_DARK_PRO_PILL_COLOR_STYLE</code></div>
+            <div class="segmented" data-key="pillColorStyle">
+              <button class="seg-btn active" data-val="solid" type="button">Solid (auto contrast)</button>
+              <button class="seg-btn" data-val="dark" type="button">Dark (#282828)</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Prompt Layout</span><code>MODERN_DARK_PRO_PROMPT_LAYOUT</code></div>
+            <div class="segmented" data-key="layout">
+              <button class="seg-btn active" data-val="two-line" type="button">Two-Line</button>
+              <button class="seg-btn" data-val="single" type="button">Single-Line</button>
+              <button class="seg-btn" data-val="classic" type="button">Classic (┌─ / └─)</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>System Clock</span><code>MODERN_DARK_PRO_CLOCK_POSITION</code></div>
+            <div class="segmented" data-key="clock">
+              <button class="seg-btn active" data-val="top" type="button">Top Right</button>
+              <button class="seg-btn" data-val="rprompt" type="button">RPROMPT</button>
+              <button class="seg-btn" data-val="off" type="button">Hidden</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Directory Path Style</span><code>MODERN_DARK_PRO_PATH_STYLE</code></div>
+            <div class="segmented" data-key="pathStyle">
+              <button class="seg-btn active" data-val="limit" type="button">Limit</button>
+              <button class="seg-btn" data-val="shrink" type="button">Shrink</button>
+              <button class="seg-btn" data-val="full" type="button">Full</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Icons &amp; Hyperlinks</span><code>NERD_FONTS / CLICKABLE</code></div>
+            <div class="segmented">
+              <button class="seg-btn active" id="btnNerd" type="button">Nerd Fonts: ON</button>
+              <button class="seg-btn active" id="btnOsc8" type="button">OSC 8 Links: ON</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Live Preview Scenario</span></div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Git State</span></div>
+            <div class="segmented" data-key="gitState">
+              <button class="seg-btn active" data-val="dirty" type="button">Diff +97 -1</button>
+              <button class="seg-btn" data-val="rebase" type="button">REBASING 2/4</button>
+              <button class="seg-btn" data-val="merge" type="button">MERGING</button>
+              <button class="seg-btn" data-val="clean" type="button">Clean</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Active Capsules</span></div>
+            <div class="toggle-grid" id="capsuleToggles"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Generated Config & Install -->
+      <div>
+        <div class="card">
+          <div class="card-title"><span>Generated ~/.zshrc Config</span></div>
+          <div class="code-box">
+            <div class="code-header">
+              <span>~/.zshrc (place before sourcing Oh My Zsh)</span>
+              <button class="copy-btn" id="copyConfigBtn" type="button">Copy Config</button>
+            </div>
+            <pre id="configOutput"></pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Quick Install</span></div>
+          <div class="tabs" id="installTabs">
+            <button class="tab-btn active" data-tab="omz" type="button">Oh My Zsh</button>
+            <button class="tab-btn" data-tab="zinit" type="button">Zinit</button>
+            <button class="tab-btn" data-tab="antidote" type="button">Antidote</button>
+            <button class="tab-btn" data-tab="antigen" type="button">Antigen</button>
+            <button class="tab-btn" data-tab="zimfw" type="button">Zimfw</button>
+            <button class="tab-btn" data-tab="sheldon" type="button">Sheldon</button>
+            <button class="tab-btn" data-tab="pure" type="button">Pure Zsh</button>
+          </div>
+          <div class="code-box">
+            <div class="code-header">
+              <span id="installLabel">One-liner + interactive 5-language wizard</span>
+              <button class="copy-btn" id="copyInstallBtn" type="button">Copy</button>
+            </div>
+            <pre id="installOutput"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <div>
+        Modern Dark Pro Suite by <a href="https://github.com/dvigo" target="_blank" rel="noopener">@dvigo</a> · MIT License
+      </div>
+      <div class="eco-links">
+        <a href="https://github.com/dvigo/modern-dark-pro-capsule-ohmyzsh" target="_blank" rel="noopener">Capsule Zsh</a>
+        <a href="https://github.com/dvigo/modern-dark-pro-ohmyzsh" target="_blank" rel="noopener">Classic Zsh</a>
+        <a href="https://github.com/dvigo/modern-dark-pro-warp" target="_blank" rel="noopener">Warp Terminal</a>
+        <a href="https://github.com/dvigo/modern-dark-pro" target="_blank" rel="noopener">VS Code</a>
+        <a href="https://github.com/dvigo/modern-dark-pro-zed" target="_blank" rel="noopener">Zed Editor</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const PALETTES = {
+      night: {
+        CONNECTOR: '#555555', PATH: '#64b5f6', GIT_BRANCH: '#81c784',
+        SUCCESS: '#81c784', WARNING: '#ffb74d', ERROR: '#e57373',
+        EXEC_TIME: '#ba68c8', TEXT: '#e0e0e0'
+      },
+      monokai: {
+        CONNECTOR: '#75715e', PATH: '#66d9ef', GIT_BRANCH: '#a6e22e',
+        SUCCESS: '#a6e22e', WARNING: '#e6db74', ERROR: '#f92672',
+        EXEC_TIME: '#ae81ff', TEXT: '#f8f8f2'
+      }
+    };
+
+    // Curated xterm 256-color options matching real codes
+    const XTERM_PRESETS = [
+      { code: 75,  name: '75 Sky Blue' },
+      { code: 114, name: '114 Sage Green' },
+      { code: 176, name: '176 Soft Purple' },
+      { code: 215, name: '215 Warm Orange' },
+      { code: 167, name: '167 Coral Red' },
+      { code: 81,  name: '81 Cyan' },
+      { code: 148, name: '148 Lime' },
+      { code: 197, name: '197 Magenta' },
+      { code: 141, name: '141 Violet' },
+      { code: 185, name: '185 Yellow' },
+      { code: 33,  name: '33 Deep Blue' },
+      { code: 28,  name: '28 Forest Green' },
+      { code: 124, name: '124 Crimson' },
+      { code: 240, name: '240 Dark Gray' },
+      { code: 254, name: '254 Light Gray' },
+      { code: 16,  name: '16 Black' }
+    ];
+
+    const XTERM_R = [0,205,0,205,0,205,0,229,127,255,0,255,92,255,0,255];
+    const XTERM_G = [0,0,205,205,0,0,205,229,127,0,255,255,92,0,255,255];
+    const XTERM_B = [0,0,0,0,238,205,205,229,127,0,0,0,255,255,255,255];
+
+    function xtermToRgb(n) {
+      if (n < 16) return [XTERM_R[n], XTERM_G[n], XTERM_B[n]];
+      if (n < 232) {
+        const i = n - 16;
+        let r = Math.floor(i / 36), g = Math.floor((i / 6) % 6), b = i % 6;
+        return [r ? 55 + 40 * r : 0, g ? 55 + 40 * g : 0, b ? 55 + 40 * b : 0];
+      }
+      const v = 8 + 10 * (n - 232);
+      return [v, v, v];
+    }
+
+    function xtermToHex(n) {
+      const [r, g, b] = xtermToRgb(n);
+      return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+    }
+
+    function textOnXterm(n) {
+      const [r, g, b] = xtermToRgb(n);
+      return Math.floor((299 * r + 587 * g + 114 * b) / 1000) < 120 ? '#f8f8f2' : '#111111';
+    }
+
+    const SVG = {
+      dir: '<svg viewBox="0 0 16 16"><path d="M1.75 2.5A1.75 1.75 0 0 0 0 4.25v8.5C0 13.716.784 14.5 1.75 14.5h12.5A1.75 1.75 0 0 0 16 12.75v-6.5A1.75 1.75 0 0 0 14.25 4.5H7.5a.25.25 0 0 1-.2-.1l-.9-1.2C6.07 2.76 5.55 2.5 5 2.5H1.75Z"/></svg>',
+      git: '<svg viewBox="0 0 16 16"><path d="M9.5 3.25a2.25 2.25 0 1 1 3 2.122V6A2.5 2.5 0 0 1 10 8.5H6a1 1 0 0 0-1 1v1.128a2.251 2.251 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.5 0v1.836A2.493 2.493 0 0 1 6 7h4a1 1 0 0 0 1-1v-.628A2.25 2.25 0 0 1 9.5 3.25Z"/></svg>',
+      file: '<svg viewBox="0 0 16 16"><path d="M3.75 1.5a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h8.5a.25.25 0 0 0 .25-.25V6H9.75A1.75 1.75 0 0 1 8 4.25V1.5H3.75Zm5.75.56v2.19c0 .138.112.25.25.25h2.19L9.5 2.06ZM2 1.75C2 .784 2.784 0 3.75 0h5.086c.464 0 .909.184 1.237.513l3.414 3.414c.329.328.513.773.513 1.237v9.086A1.75 1.75 0 0 1 12.25 16h-8.5A1.75 1.75 0 0 1 2 14.25V1.75Z"/></svg>',
+      clock: '<svg viewBox="0 0 16 16"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm7-3.25v2.992l2.028.812a.75.75 0 0 1-.557 1.392l-2.5-1A.751.751 0 0 1 7 8.25v-3.5a.75.75 0 0 1 1.5 0Z"/></svg>',
+      code: '<svg viewBox="0 0 16 16"><path d="m11.28 3.22 4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L13.94 8l-3.72-3.72a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215Zm-6.56 0a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L2.06 8l3.72 3.72a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L.47 8.53a.75.75 0 0 1 0-1.06Z"/></svg>',
+      cloud: '<svg viewBox="0 0 16 16"><path d="M4.5 13h7.75a3.25 3.25 0 0 0 .56-6.452A4.5 4.5 0 0 0 4.08 5.29 3.5 3.5 0 0 0 4.5 13Z"/></svg>',
+      ssh: '<svg viewBox="0 0 16 16"><path d="M2 2.75C2 1.784 2.784 1 3.75 1h8.5c.966 0 1.75.784 1.75 1.75v3.5A1.75 1.75 0 0 1 12.25 8h-8.5A1.75 1.75 0 0 1 2 6.25v-3.5Zm1.75-.25a.25.25 0 0 0-.25.25v3.5c0 .138.112.25.25.25h8.5a.25.25 0 0 0 .25-.25v-3.5a.25.25 0 0 0-.25-.25h-8.5ZM2 9.75C2 8.784 2.784 8 3.75 8h8.5c.966 0 1.75.784 1.75 1.75v3.5A1.75 1.75 0 0 1 12.25 15h-8.5A1.75 1.75 0 0 1 2 13.25v-3.5Z"/></svg>'
+    };
+
+    const CAPSULE_DEMOS = [
+      { id: 'node',  label: 'Node.js',    color: '#81c784', icon: SVG.code,  uni: 'node', text: 'v22.12.0', on: true },
+      { id: 'timer', label: 'Exec Timer', color: null,      icon: SVG.clock, uni: '🕒',   text: '2.5s',     on: true },
+      { id: 'go',    label: 'Go',         color: '#4dd0e1', icon: SVG.code,  uni: 'go',   text: 'go1.23.4', on: false },
+      { id: 'k8s',   label: 'Kubernetes', color: '#64b5f6', icon: SVG.cloud, uni: 'k8s',  text: 'prod-eu',  on: false },
+      { id: 'aws',   label: 'AWS',        color: '#ffb74d', icon: SVG.cloud, uni: 'aws',  text: 'prod@eu',  on: false },
+      { id: 'tf',    label: 'Terraform',  color: '#ba68c8', icon: SVG.cloud, uni: 'tf',   text: 'prod',     on: false },
+      { id: 'py',    label: 'Python',     color: '#e6db74', icon: SVG.code,  uni: 'py',   text: '.venv',    on: false },
+      { id: 'ssh',   label: 'SSH',        color: '#ffb74d', icon: SVG.ssh,   uni: 'ssh',  text: 'dev@prod', on: false },
+      { id: 'err',   label: 'Exit Error', color: '#e57373', icon: '',        uni: '',     text: '',         on: false }
+    ];
+
+    const state = {
+      variant: 'night',
+      pillStyle: 'round',
+      pillColorStyle: 'solid',
+      layout: 'two-line',
+      clock: 'top',
+      pathStyle: 'limit',
+      nerdFonts: true,
+      osc8: true,
+      gitState: 'dirty',
+      installTab: 'omz',
+      custom: {
+        CONNECTOR: 240, PATH: 33, GIT_BRANCH: 114, SUCCESS: 114,
+        WARNING: 215, ERROR: 197, EXEC_TIME: 141, TEXT: 254
+      }
+    };
+
+    const INSTALL_SNIPPETS = {
+      omz: {
+        label: 'One-liner + interactive 5-language wizard',
+        code: `git clone --depth=1 https://github.com/dvigo/modern-dark-pro-capsule-ohmyzsh.git "\${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/themes/modern-dark-pro-capsule" && "\${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/themes/modern-dark-pro-capsule/install.sh"`
+      },
+      zinit: {
+        label: 'Add to ~/.zshrc',
+        code: `zinit light dvigo/modern-dark-pro-capsule-ohmyzsh`
+      },
+      antidote: {
+        label: 'Add to ~/.zsh_plugins.txt',
+        code: `dvigo/modern-dark-pro-capsule-ohmyzsh`
+      },
+      antigen: {
+        label: 'Add to ~/.zshrc',
+        code: `antigen bundle dvigo/modern-dark-pro-capsule-ohmyzsh`
+      },
+      zimfw: {
+        label: 'Add to ~/.zimrc',
+        code: `zmodule dvigo/modern-dark-pro-capsule-ohmyzsh`
+      },
+      sheldon: {
+        label: 'Add to ~/.config/sheldon/plugins.toml',
+        code: `[plugins.modern-dark-pro-capsule]\ngithub = "dvigo/modern-dark-pro-capsule-ohmyzsh"`
+      },
+      pure: {
+        label: 'No framework required',
+        code: `git clone --depth=1 https://github.com/dvigo/modern-dark-pro-capsule-ohmyzsh.git ~/.zsh/modern-dark-pro-capsule\necho 'source ~/.zsh/modern-dark-pro-capsule/modern-dark-pro-capsule.plugin.zsh' >> ~/.zshrc\nexec zsh`
+      }
+    };
+
+    function getColors() {
+      if (state.variant !== 'custom') return PALETTES[state.variant];
+      const out = {};
+      for (const k of Object.keys(state.custom)) {
+        out[k] = xtermToHex(state.custom[k]);
+      }
+      return out;
+    }
+
+    function getSolidTextColor(itemKey) {
+      if (state.variant === 'custom' && itemKey && state.custom[itemKey] !== undefined) {
+        return textOnXterm(state.custom[itemKey]);
+      }
+      return '#111111';
+    }
+
+    function makeSegmentHtml({ color, itemKey, iconSvg, unicodeIcon, htmlContent, tooltip }) {
+      const iconPart = state.nerdFonts
+        ? (iconSvg ? `<span class="seg-icon">${iconSvg}</span>` : '')
+        : (unicodeIcon ? `<span>${unicodeIcon}</span>` : '');
+
+      const clickAttr = (state.osc8 && tooltip && !CAPSULE_DEMOS.find(d => d.id === 'ssh').on)
+        ? ` class="__CLS__ clickable" data-tooltip="${tooltip}"`
+        : ` class="__CLS__"`;
+
+      const colors = getColors();
+
+      if (state.pillStyle === 'round') {
+        const bg = state.pillColorStyle === 'solid' ? color : '#282828';
+        const fg = state.pillColorStyle === 'solid' ? getSolidTextColor(itemKey) : color;
+        return `<span${clickAttr.replace('__CLS__', 'pill-round')} style="background:${bg};color:${fg}">${iconPart}<span>${htmlContent}</span></span>`;
+      }
+
+      if (state.pillStyle === 'bracket') {
+        return `<span${clickAttr.replace('__CLS__', 'pill-bracket')} style="color:${color}"><span style="color:${colors.CONNECTOR}">[</span>${iconPart}<span>${htmlContent}</span><span style="color:${colors.CONNECTOR}">]</span></span>`;
+      }
+
+      return `<span${clickAttr.replace('__CLS__', 'pill-none')} style="color:${color}">${iconPart}<span>${htmlContent}</span></span>`;
+    }
+
+    function getClockTime() {
+      const d = new Date();
+      return d.toTimeString().slice(0, 8);
+    }
+
+    function renderTerminal() {
+      const colors = getColors();
+      const segs = [];
+
+      const sshOn = CAPSULE_DEMOS.find(d => d.id === 'ssh').on;
+      if (sshOn) {
+        segs.push(makeSegmentHtml({
+          color: colors.WARNING, itemKey: 'WARNING',
+          iconSvg: SVG.ssh, unicodeIcon: 'ssh', htmlContent: 'dev@prod'
+        }));
+      }
+
+      const pathMap = {
+        limit: '~/dev/modern-dark-pro-capsule',
+        shrink: '~/d/modern-dark-pro-capsule',
+        full: '/Users/dev/dev/modern-dark-pro-capsule'
+      };
+
+      segs.push(makeSegmentHtml({
+        color: colors.PATH, itemKey: 'PATH',
+        iconSvg: SVG.dir, unicodeIcon: '📁',
+        htmlContent: pathMap[state.pathStyle],
+        tooltip: 'Cmd+Click → Open folder in Finder / File Explorer'
+      }));
+
+      let branchText = 'main';
+      if (state.gitState === 'dirty') branchText = state.nerdFonts ? 'main ↑2' : 'main ⇡2';
+      if (state.gitState === 'rebase') branchText = 'feat/auth | REBASING 2/4';
+      if (state.gitState === 'merge') branchText = 'main | MERGING';
+
+      segs.push(makeSegmentHtml({
+        color: colors.GIT_BRANCH, itemKey: 'GIT_BRANCH',
+        iconSvg: SVG.git, unicodeIcon: '⌥',
+        htmlContent: branchText,
+        tooltip: 'Cmd+Click → Open branch on GitHub'
+      }));
+
+      if (state.gitState === 'dirty' || state.gitState === 'rebase') {
+        const isDarkOrBracket = state.pillStyle !== 'round' || state.pillColorStyle === 'dark';
+        const diffHtml = isDarkOrBracket
+          ? `5 <span style="color:#666">•</span> <span style="color:${colors.SUCCESS}">+97</span> <span style="color:${colors.ERROR}">-1</span>`
+          : `5 • +97 -1`;
+        segs.push(makeSegmentHtml({
+          color: colors.TEXT, itemKey: 'TEXT',
+          iconSvg: SVG.file, unicodeIcon: '📄',
+          htmlContent: diffHtml
+        }));
+      }
+
+      for (const demo of CAPSULE_DEMOS) {
+        if (!demo.on || demo.id === 'ssh' || demo.id === 'err') continue;
+        const isTimer = demo.id === 'timer';
+        segs.push(makeSegmentHtml({
+          color: isTimer ? colors.EXEC_TIME : demo.color,
+          itemKey: isTimer ? 'EXEC_TIME' : null,
+          iconSvg: demo.icon,
+          unicodeIcon: demo.uni,
+          htmlContent: demo.text
+        }));
+      }
+
+      const clockHtml = state.clock !== 'off'
+        ? `<span class="clock" style="color:${colors.CONNECTOR}">${state.nerdFonts ? `<span class="seg-icon">${SVG.clock}</span>` : '🕒'} ${getClockTime()}</span>`
+        : '';
+
+      const isErr = CAPSULE_DEMOS.find(d => d.id === 'err').on;
+      const arrowColor = isErr ? colors.ERROR : colors.SUCCESS;
+      const cmdText = state.gitState === 'rebase' ? 'git rebase --continue' : 'git push origin main';
+
+      const body = document.getElementById('terminalBody');
+      if (state.layout === 'single') {
+        body.innerHTML = `
+          <div class="prompt-row">
+            <div class="segments">${segs.join('')}<span style="color:${arrowColor};font-weight:700;margin-left:4px">❯</span><span style="color:#e6edf3;margin-left:2px">${cmdText}</span><span class="cursor"></span></div>
+            ${clockHtml}
+          </div>`;
+      } else if (state.layout === 'classic') {
+        body.innerHTML = `
+          <div class="prompt-row">
+            <div class="segments"><span style="color:${colors.CONNECTOR}">┌─</span>${segs.join('')}</div>
+            ${state.clock === 'top' ? clockHtml : ''}
+          </div>
+          <div class="prompt-input-row">
+            <div class="prompt-cmd"><span style="color:${colors.CONNECTOR}">└─</span><span style="color:${arrowColor};font-weight:700">❯</span><span style="color:#e6edf3">${cmdText}</span><span class="cursor"></span></div>
+            ${state.clock === 'rprompt' ? clockHtml : ''}
+          </div>`;
+      } else {
+        body.innerHTML = `
+          <div class="prompt-row">
+            <div class="segments">${segs.join('')}</div>
+            ${state.clock === 'top' ? clockHtml : ''}
+          </div>
+          <div class="prompt-input-row">
+            <div class="prompt-cmd"><span style="color:${arrowColor};font-weight:700">❯</span><span style="color:#e6edf3">${cmdText}</span><span class="cursor"></span></div>
+            ${state.clock === 'rprompt' ? clockHtml : ''}
+          </div>`;
+      }
+
+      document.getElementById('oscHint').textContent = state.osc8 && !sshOn
+        ? 'Hover path or branch to test OSC 8 links'
+        : (sshOn ? 'OSC 8 auto-disabled in SSH sessions' : 'OSC 8 hyperlinks disabled');
+    }
+
+    function renderConfig() {
+      const lines = [
+        '# Modern Dark Pro Capsule Theme Config',
+        'ZSH_THEME="modern-dark-pro-capsule"',
+        `export MODERN_DARK_PRO_VARIANT="${state.variant}"`,
+        `export MODERN_DARK_PRO_PILL_STYLE="${state.pillStyle}"`
+      ];
+
+      if (state.pillStyle === 'round') {
+        lines.push(`export MODERN_DARK_PRO_PILL_COLOR_STYLE="${state.pillColorStyle}"`);
+      }
+
+      lines.push(
+        `export MODERN_DARK_PRO_PROMPT_LAYOUT="${state.layout}"`,
+        `export MODERN_DARK_PRO_NERD_FONTS=${state.nerdFonts}`,
+        `export MODERN_DARK_PRO_SHOW_CLOCK=${state.clock !== 'off'}`
+      );
+
+      if (state.clock !== 'off') {
+        const pos = state.layout === 'single' ? 'rprompt' : state.clock;
+        lines.push(`export MODERN_DARK_PRO_CLOCK_POSITION="${pos}"`);
+      }
+
+      if (state.pathStyle !== 'limit') {
+        lines.push(`export MODERN_DARK_PRO_PATH_STYLE="${state.pathStyle}"`);
+      }
+
+      lines.push(
+        `export MODERN_DARK_PRO_CLICKABLE_PATH=${state.osc8}`,
+        `export MODERN_DARK_PRO_CLICKABLE_GIT=${state.osc8}`
+      );
+
+      if (state.variant === 'custom') {
+        for (const [k, v] of Object.entries(state.custom)) {
+          lines.push(`export MODERN_DARK_PRO_COLOR_${k}="${v}"`);
+        }
+      }
+
+      document.getElementById('configOutput').textContent = lines.join('\n');
+    }
+
+    function renderInstall() {
+      const item = INSTALL_SNIPPETS[state.installTab];
+      document.getElementById('installLabel').textContent = item.label;
+      document.getElementById('installOutput').textContent = item.code;
+    }
+
+    function renderAll() {
+      document.getElementById('pillFillGroup').style.display = state.pillStyle === 'round' ? 'block' : 'none';
+      document.getElementById('customColors').classList.toggle('visible', state.variant === 'custom');
+      renderTerminal();
+      renderConfig();
+      renderInstall();
+    }
+
+    // Build custom color selectors
+    const customBox = document.getElementById('customColors');
+    for (const key of Object.keys(state.custom)) {
+      const row = document.createElement('div');
+      row.className = 'color-item';
+      const label = document.createElement('span');
+      label.textContent = key.replace('_', ' ');
+      const sel = document.createElement('select');
+      for (const p of XTERM_PRESETS) {
+        const opt = document.createElement('option');
+        opt.value = p.code;
+        opt.textContent = p.name;
+        if (p.code === state.custom[key]) opt.selected = true;
+        sel.appendChild(opt);
+      }
+      sel.addEventListener('change', () => {
+        state.custom[key] = parseInt(sel.value, 10);
+        renderAll();
+      });
+      row.append(label, sel);
+      customBox.appendChild(row);
+    }
+
+    // Build demo capsule toggles
+    const toggleBox = document.getElementById('capsuleToggles');
+    for (const demo of CAPSULE_DEMOS) {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'chip-toggle' + (demo.on ? ' active' : '');
+      el.innerHTML = `<span class="chip-dot" style="background:${demo.color || '#ba68c8'}"></span><span>${demo.label}</span>`;
+      el.addEventListener('click', () => {
+        demo.on = !demo.on;
+        el.classList.toggle('active', demo.on);
+        renderTerminal();
+      });
+      toggleBox.appendChild(el);
+    }
+
+    // Segmented button bindings
+    document.querySelectorAll('.segmented[data-key]').forEach(group => {
+      const key = group.dataset.key;
+      group.querySelectorAll('.seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state[key] = btn.dataset.val;
+          group.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+          renderAll();
+        });
+      });
+    });
+
+    // Nerd Fonts & OSC 8 toggles
+    const btnNerd = document.getElementById('btnNerd');
+    btnNerd.addEventListener('click', () => {
+      state.nerdFonts = !state.nerdFonts;
+      btnNerd.classList.toggle('active', state.nerdFonts);
+      btnNerd.textContent = `Nerd Fonts: ${state.nerdFonts ? 'ON' : 'OFF (Unicode)'}`;
+      renderAll();
+    });
+
+    const btnOsc8 = document.getElementById('btnOsc8');
+    btnOsc8.addEventListener('click', () => {
+      state.osc8 = !state.osc8;
+      btnOsc8.classList.toggle('active', state.osc8);
+      btnOsc8.textContent = `OSC 8 Links: ${state.osc8 ? 'ON' : 'OFF'}`;
+      renderAll();
+    });
+
+    // Install tabs
+    document.querySelectorAll('#installTabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.installTab = btn.dataset.tab;
+        document.querySelectorAll('#installTabs .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        renderInstall();
+      });
+    });
+
+    // Reset
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      state.variant = 'night';
+      state.pillStyle = 'round';
+      state.pillColorStyle = 'solid';
+      state.layout = 'two-line';
+      state.clock = 'top';
+      state.pathStyle = 'limit';
+      state.nerdFonts = true;
+      state.osc8 = true;
+      state.gitState = 'dirty';
+      document.querySelectorAll('.segmented[data-key]').forEach(group => {
+        const key = group.dataset.key;
+        group.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.val === state[key]));
+      });
+      btnNerd.classList.add('active'); btnNerd.textContent = 'Nerd Fonts: ON';
+      btnOsc8.classList.add('active'); btnOsc8.textContent = 'OSC 8 Links: ON';
+      renderAll();
+    });
+
+    // Copy helpers
+    function wireCopy(btnId, sourceId) {
+      const btn = document.getElementById(btnId);
+      btn.addEventListener('click', async () => {
+        const text = document.getElementById(sourceId).textContent;
+        await navigator.clipboard.writeText(text);
+        const orig = btn.textContent;
+        btn.textContent = 'Copied!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1500);
+      });
+    }
+    wireCopy('copyConfigBtn', 'configOutput');
+    wireCopy('copyInstallBtn', 'installOutput');
+
+    renderAll();
+    setInterval(renderTerminal, 1000);
+  </script>
+</body>
+</html>

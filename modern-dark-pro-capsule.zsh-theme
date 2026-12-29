@@ -2,7 +2,7 @@
 # Modern Dark Pro - Capsule Oh My Zsh Theme
 # A fork of Modern Dark Pro featuring capsule/pill-shaped status segments.
 # Inspired by modern developer terminal aesthetics.
-# Repository: https://github.com/dvigo/modern-dark-pro-ohmyzsh
+# Repository: https://github.com/dvigo/modern-dark-pro-capsule-ohmyzsh
 # ------------------------------------------------------------------------------
 
 # Color Palette Configurator

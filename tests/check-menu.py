@@ -157,4 +157,16 @@ expect("dumb TERM: exit 1", status == 1, str(status))
 expect("dumb TERM: message", b"interactive terminal" in t)
 expect("dumb TERM: nothing written", rc == BASE_RC, rc)
 
+# 7. Vim navigation (j/k/h/l) + color editor 256-step (]/[]) & preset cycling (p).
+vim_keys = [
+    "j", "\n",            # move to Edit colors via 'j', open editor
+    "p", "p",             # cycle presets: Night(0) -> Monokai(1) -> Dracula(2) (PATH=117)
+    "j", "]", "\n",       # move to PATH via 'j', step 256-color +1 (117 -> 118), exit editor
+    "s", "\n", "n\n",     # save, apply, do not reload
+]
+t, status, rc, lf = run(vim_keys)
+expect("vim + preset + 256-step: exit 0", status == 0, str(status))
+expect("vim + preset + 256-step: wrote PATH=118", 'export MODERN_DARK_PRO_COLOR_PATH="118"' in rc, rc)
+expect("vim + preset + 256-step: wrote GIT_BRANCH=84 (Dracula)", 'export MODERN_DARK_PRO_COLOR_GIT_BRANCH="84"' in rc, rc)
+
 sys.exit(1 if failures else 0)

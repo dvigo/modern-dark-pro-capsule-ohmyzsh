@@ -12,6 +12,12 @@ MDP_ITEMS=(CONNECTOR PATH GIT_BRANCH SUCCESS WARNING ERROR EXEC_TIME TEXT)
 # 256-color values (theme non-truecolor branch)
 MDP_NIGHT=(240 75 114 114 215 167 176 254)
 MDP_MONOKAI=(101 81 148 148 185 197 141 255)
+# Curated 256-color starter presets for the custom color editor
+MDP_DRACULA=(61 117 84 84 228 210 141 231)
+MDP_NORD=(60 110 108 108 222 174 139 253)
+MDP_CATPPUCCIN=(242 117 151 151 223 211 183 255)
+MDP_PRESET_NAMES=(Night Monokai Dracula Nord Catppuccin)
+MDP_PRESET_IDX=0
 # Truecolor values (theme truecolor branch), without '#'
 MDP_NIGHT_HEX=(555555 64b5f6 81c784 81c784 ffb74d e57373 ba68c8 e0e0e0)
 MDP_MONOKAI_HEX=(75715e 66d9ef a6e22e a6e22e e6db74 f92672 ae81ff f8f8f2)
@@ -43,6 +49,24 @@ mdp_cycle() {
     else
         echo $(((cur + dir + 16) % 16))
     fi
+}
+
+# mdp_cycle_256 <current> <1|-1>: step across all 256 xterm color codes (0-255)
+mdp_cycle_256() {
+    local cur="$1" dir="$2"
+    echo $(((cur + dir + 256) % 256))
+}
+
+# mdp_apply_preset <index>: load a curated 256-color preset into MDP_CUSTOM
+mdp_apply_preset() {
+    local idx="$1"
+    case "$idx" in
+        1) MDP_CUSTOM=("${MDP_MONOKAI[@]}") ;;
+        2) MDP_CUSTOM=("${MDP_DRACULA[@]}") ;;
+        3) MDP_CUSTOM=("${MDP_NORD[@]}") ;;
+        4) MDP_CUSTOM=("${MDP_CATPPUCCIN[@]}") ;;
+        *) MDP_CUSTOM=("${MDP_NIGHT[@]}") ;;
+    esac
 }
 
 # mdp_esc <fg|bg> <item-index>: set MDP_E to the SGR escape for the active variant
@@ -188,9 +212,9 @@ mdp_exports() {
     done
 }
 
-# mdp_editor_draw <selected-index>: banner, preview, item list, key help
+# mdp_editor_draw <selected-index> [status-msg]: banner, preview, item list, key help
 mdp_editor_draw() {
-    local sel="$1" i marker sw
+    local sel="$1" msg="${2:-}" i marker sw
     printf '\033[H\033[2J'
     printf '%b\n' "${BOLD}${CYAN}----------------------------------------------------------------------"
     printf '  %s\n' "${T_EDIT_TITLE}"
@@ -205,25 +229,42 @@ mdp_editor_draw() {
         printf '%s%-11s %b■■■%b %3s\n' "$marker" "${MDP_ITEMS[$i]}" "$sw" "$RESET" "${MDP_CUSTOM[$i]}"
     done
     echo ""
+    if [ -n "$msg" ]; then
+        printf '%b%s%b\n' "${YELLOW}" "$msg" "${RESET}"
+    fi
     printf '%b\n' "${DIM}${T_EDIT_HELP}${RESET}"
 }
 
 # mdp_editor: interactive color editor; no-op when stdin is not a TTY
 mdp_editor() {
     if [ ! -t 0 ]; then return 0; fi
-    local sel=0 n=${#MDP_ITEMS[@]} code
+    local sel=0 n=${#MDP_ITEMS[@]} np=${#MDP_PRESET_NAMES[@]} code msg=""
     while true; do
-        mdp_editor_draw "$sel"
+        mdp_editor_draw "$sel" "$msg"
+        msg=""
         mdp_read_key
         case "$MDP_KEY" in
-            ENTER | ESC | EOF) return 0 ;;
-            UP) sel=$(((sel + n - 1) % n)) ;;
-            DOWN) sel=$(((sel + 1) % n)) ;;
-            RIGHT) MDP_CUSTOM[$sel]=$(mdp_cycle "${MDP_CUSTOM[$sel]}" 1) ;;
-            LEFT) MDP_CUSTOM[$sel]=$(mdp_cycle "${MDP_CUSTOM[$sel]}" -1) ;;
+            ENTER | ESC | q | EOF) return 0 ;;
+            UP | k) sel=$(((sel + n - 1) % n)) ;;
+            DOWN | j) sel=$(((sel + 1) % n)) ;;
+            RIGHT | l) MDP_CUSTOM[$sel]=$(mdp_cycle "${MDP_CUSTOM[$sel]}" 1) ;;
+            LEFT | h) MDP_CUSTOM[$sel]=$(mdp_cycle "${MDP_CUSTOM[$sel]}" -1) ;;
+            "]") MDP_CUSTOM[$sel]=$(mdp_cycle_256 "${MDP_CUSTOM[$sel]}" 1) ;;
+            "[") MDP_CUSTOM[$sel]=$(mdp_cycle_256 "${MDP_CUSTOM[$sel]}" -1) ;;
+            p)
+                MDP_PRESET_IDX=$(((MDP_PRESET_IDX + 1) % np))
+                mdp_apply_preset "$MDP_PRESET_IDX"
+                msg="${T_EDIT_PRESET:-Preset}: ${MDP_PRESET_NAMES[$MDP_PRESET_IDX]}"
+                ;;
             a)
+                printf '\033[?25h'
                 read -e -r -p "${T_EDIT_CODE_PROMPT} " code || code=""
-                if mdp_valid_code "$code"; then MDP_CUSTOM[$sel]=$((10#$code)); fi
+                printf '\033[?25l'
+                if mdp_valid_code "$code"; then
+                    MDP_CUSTOM[$sel]=$((10#$code))
+                elif [ -n "$code" ]; then
+                    msg="${T_EDIT_INVALID:-Invalid code (use 0-255)}: ${code}"
+                fi
                 ;;
             r) MDP_CUSTOM[$sel]="${MDP_NIGHT[$sel]}" ;;
             c) MDP_CUSTOM=("${MDP_NIGHT[@]}") ;;

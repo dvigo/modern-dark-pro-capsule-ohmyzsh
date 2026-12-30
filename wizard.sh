@@ -50,18 +50,49 @@ fi
 DETECTED_LANG="${DETECTED_LANG:0:2}"
 
 LANG_CODE="${DETECTED_LANG}"
+DRY_RUN=false
+PREVIEW_ONLY=false
+SHOW_HELP=false
 for arg in "$@"; do
     case "$arg" in
         --lang=*) LANG_CODE="${arg#*=}" ;;
+        --dry-run) DRY_RUN=true ;;
+        --preview) PREVIEW_ONLY=true ;;
+        -h|--help) SHOW_HELP=true ;;
     esac
 done
+
+if [ "$SHOW_HELP" = true ]; then
+    cat << 'HELP_EOF'
+Modern Dark Pro Capsule - Interactive Configuration Wizard
+
+Usage:
+  ./wizard.sh [options]
+
+Options:
+  --lang=<code>   Force UI language (en, es, fr, de, zh)
+  --preview       Render live preview of your current ~/.zshrc config and exit
+  --dry-run       Run the wizard and print the generated config without modifying ~/.zshrc
+  -h, --help      Show this help message
+
+Navigation:
+  ↑/↓ or j/k      Move between rows
+  ←/→ or h/l      Cycle values (in color editor: [ / ] steps 0-255, p cycles presets)
+  Enter / Space   Toggle value or open color editor
+  s / q / Esc     Save / quit
+HELP_EOF
+    exit 0
+fi
 
 case "$LANG_CODE" in
     es)
         T_TITLE="🎨 Modern Dark Pro Capsule Theme - Asistente de Configuración"
         T_EDIT_TITLE="Colores Personalizados"
-        T_EDIT_HELP="↑/↓ elemento  ←/→ color  a: escribir código 0-255  r: restablecer elemento  c: restablecer todo  Enter: listo"
+        T_EDIT_HELP="↑/↓ o j/k elemento  ←/→ 0-15  [/] 0-255  p: preset  a: código  r: item  c: todo  Enter: listo"
         T_EDIT_CODE_PROMPT="Código de color (0-255):"
+        T_EDIT_PRESET="Preset aplicado"
+        T_EDIT_INVALID="Código inválido (usa 0-255)"
+        T_DRY_RUN_NOTE="Modo --dry-run activo: no se ha modificado ~/.zshrc."
         T_PREVIEW="Vista previa"
         T_M_SCHEME="Esquema de color"
         T_M_EDIT="Editar colores"
@@ -94,8 +125,11 @@ case "$LANG_CODE" in
     fr)
         T_TITLE="🎨 Modern Dark Pro Capsule Theme - Assistant de Configuration"
         T_EDIT_TITLE="Couleurs Personnalisées"
-        T_EDIT_HELP="↑/↓ élément  ←/→ couleur  a : saisir un code 0-255  r : réinitialiser l'élément  c : tout réinitialiser  Entrée : terminé"
+        T_EDIT_HELP="↑/↓ ou j/k élément  ←/→ 0-15  [/] 0-255  p: préréglage  a: code  r: élément  c: tout  Entrée: fini"
         T_EDIT_CODE_PROMPT="Code couleur (0-255) :"
+        T_EDIT_PRESET="Préréglage appliqué"
+        T_EDIT_INVALID="Code invalide (0-255)"
+        T_DRY_RUN_NOTE="Mode --dry-run actif : ~/.zshrc n'a pas été modifié."
         T_PREVIEW="Aperçu"
         T_M_SCHEME="Palette de couleurs"
         T_M_EDIT="Modifier les couleurs"
@@ -128,8 +162,11 @@ case "$LANG_CODE" in
     de)
         T_TITLE="🎨 Modern Dark Pro Capsule Theme - Konfigurationsassistent"
         T_EDIT_TITLE="Eigene Farben"
-        T_EDIT_HELP="↑/↓ Element  ←/→ Farbe  a: Code 0-255 eingeben  r: Element zurücksetzen  c: alles zurücksetzen  Enter: fertig"
+        T_EDIT_HELP="↑/↓ o. j/k Element  ←/→ 0-15  [/] 0-255  p: Preset  a: Code  r: Element  c: alles  Enter: fertig"
         T_EDIT_CODE_PROMPT="Farbcode (0-255):"
+        T_EDIT_PRESET="Preset angewendet"
+        T_EDIT_INVALID="Ungültiger Code (0-255)"
+        T_DRY_RUN_NOTE="--dry-run aktiv: ~/.zshrc wurde nicht geändert."
         T_PREVIEW="Vorschau"
         T_M_SCHEME="Farbschema"
         T_M_EDIT="Farben bearbeiten"
@@ -162,8 +199,11 @@ case "$LANG_CODE" in
     zh)
         T_TITLE="🎨 Modern Dark Pro Capsule 主题 - 配置向导"
         T_EDIT_TITLE="自定义颜色"
-        T_EDIT_HELP="↑/↓ 选择项目  ←/→ 切换颜色  a：输入 0-255 代码  r：重置当前项  c：全部重置  Enter：完成"
+        T_EDIT_HELP="↑/↓或j/k 选择  ←/→ 0-15  [/] 0-255  p: 预设  a: 输入代码  r: 重置项  c: 全部重置  Enter: 完成"
         T_EDIT_CODE_PROMPT="颜色代码 (0-255)："
+        T_EDIT_PRESET="已应用预设"
+        T_EDIT_INVALID="无效代码（请使用 0-255）"
+        T_DRY_RUN_NOTE="已启用 --dry-run 模式：未修改 ~/.zshrc。"
         T_PREVIEW="预览"
         T_M_SCHEME="配色方案"
         T_M_EDIT="编辑颜色"
@@ -196,8 +236,11 @@ case "$LANG_CODE" in
     *) # English (default fallback)
         T_TITLE="🎨 Modern Dark Pro Capsule Theme - Configuration Wizard"
         T_EDIT_TITLE="Custom Colors"
-        T_EDIT_HELP="↑/↓ item  ←/→ color  a: type code 0-255  r: reset item  c: reset all  Enter: done"
+        T_EDIT_HELP="↑/↓ or j/k item  ←/→ 0-15  [/] 0-255  p: preset  a: code  r: reset item  c: reset all  Enter: done"
         T_EDIT_CODE_PROMPT="Color code (0-255):"
+        T_EDIT_PRESET="Applied preset"
+        T_EDIT_INVALID="Invalid code (use 0-255)"
+        T_DRY_RUN_NOTE="Dry-run mode active: ~/.zshrc was not modified."
         T_PREVIEW="Preview"
         T_M_SCHEME="Color scheme"
         T_M_EDIT="Edit colors"
@@ -236,6 +279,12 @@ source "${SCRIPT_DIR}/lib/wizard-menu.sh"
 
 # Start from the user's current settings (read with grep, never sourced)
 mdp_load_settings "$ZSHRC"
+
+if [ "$PREVIEW_ONLY" = true ]; then
+    echo -e "${DIM}${T_PREVIEW} (${VARIANT} · ${PILL_STYLE} · ${PROMPT_LAYOUT}):${RESET}"
+    render_preview
+    exit 0
+fi
 
 if [ -t 0 ]; then
     case "${TERM:-dumb}" in
@@ -278,6 +327,24 @@ echo -e "  • MODERN_DARK_PRO_CLICKABLE_PATH: ${YELLOW}${CLICKABLE}${RESET}"
 echo -e "  • MODERN_DARK_PRO_CLICKABLE_GIT:  ${YELLOW}${CLICKABLE}${RESET}"
 echo -e "${BOLD}${CYAN}----------------------------------------------------------------------${RESET}"
 
+if [ "$DRY_RUN" = true ]; then
+    echo -e "${BOLD}${YELLOW}🧪 ${T_DRY_RUN_NOTE}${RESET}"
+    echo ""
+    echo "# Modern Dark Pro Capsule Theme Config"
+    echo "ZSH_THEME=\"${THEME_NAME}\""
+    echo "export MODERN_DARK_PRO_VARIANT=\"${VARIANT}\""
+    echo "export MODERN_DARK_PRO_PILL_STYLE=\"${PILL_STYLE}\""
+    echo "export MODERN_DARK_PRO_PILL_COLOR_STYLE=\"${PILL_COLOR_STYLE}\""
+    echo "export MODERN_DARK_PRO_PROMPT_LAYOUT=\"${PROMPT_LAYOUT}\""
+    echo "export MODERN_DARK_PRO_NERD_FONTS=${NERD_FONTS}"
+    echo "export MODERN_DARK_PRO_SHOW_CLOCK=${SHOW_CLOCK}"
+    echo "export MODERN_DARK_PRO_CLOCK_POSITION=\"${CLOCK_POS}\""
+    echo "export MODERN_DARK_PRO_CLICKABLE_PATH=${CLICKABLE}"
+    echo "export MODERN_DARK_PRO_CLICKABLE_GIT=${CLICKABLE}"
+    mdp_exports
+    exit 0
+fi
+
 read -e -p "${T_APPLY_PROMPT} " choice_confirm
 if [[ "$choice_confirm" =~ ^[Nn]$ ]]; then
     echo "${T_CANCELLED}"
@@ -291,24 +358,36 @@ touch "$ZSHRC"
 cp "$ZSHRC" "${ZSHRC}.bak.$(date +%Y%m%d%H%M%S)"
 echo -e "${DIM}💾 Backup created at ${ZSHRC}.bak...${RESET}"
 
+# Determine whether ~/.zshrc uses Oh My Zsh or a standalone plugin loader
+HAS_OMZ=false
+if grep -qE '(source|\.)[[:space:]]+["'\'']?\$(\{)?ZSH(\})?/oh-my-zsh\.sh' "$ZSHRC" || grep -q '^ZSH_THEME=' "$ZSHRC"; then
+    HAS_OMZ=true
+fi
+HAS_PLUGIN_LOADER=false
+if grep -qE '(modern-dark-pro-capsule\.plugin\.zsh|dvigo/modern-dark-pro-capsule-ohmyzsh)' "$ZSHRC"; then
+    HAS_PLUGIN_LOADER=true
+fi
+
 # Write config block into a temp file
 cfg_file=$(mktemp)
 TMP_FILES+=("$cfg_file")
-cat << CONFIG_EOF > "$cfg_file"
-# Modern Dark Pro Capsule Theme Config
-ZSH_THEME="${THEME_NAME}"
-export MODERN_DARK_PRO_VARIANT="${VARIANT}"
-export MODERN_DARK_PRO_PILL_STYLE="${PILL_STYLE}"
-export MODERN_DARK_PRO_PILL_COLOR_STYLE="${PILL_COLOR_STYLE}"
-export MODERN_DARK_PRO_PROMPT_LAYOUT="${PROMPT_LAYOUT}"
-export MODERN_DARK_PRO_NERD_FONTS=${NERD_FONTS}
-export MODERN_DARK_PRO_SHOW_CLOCK=${SHOW_CLOCK}
-export MODERN_DARK_PRO_CLOCK_POSITION="${CLOCK_POS}"
-export MODERN_DARK_PRO_CLICKABLE_PATH=${CLICKABLE}
-export MODERN_DARK_PRO_CLICKABLE_GIT=${CLICKABLE}
-
-CONFIG_EOF
-mdp_exports >> "$cfg_file"
+{
+    echo "# Modern Dark Pro Capsule Theme Config"
+    if [ "$HAS_OMZ" = true ] || [ "$HAS_PLUGIN_LOADER" = false ]; then
+        echo "ZSH_THEME=\"${THEME_NAME}\""
+    fi
+    echo "export MODERN_DARK_PRO_VARIANT=\"${VARIANT}\""
+    echo "export MODERN_DARK_PRO_PILL_STYLE=\"${PILL_STYLE}\""
+    echo "export MODERN_DARK_PRO_PILL_COLOR_STYLE=\"${PILL_COLOR_STYLE}\""
+    echo "export MODERN_DARK_PRO_PROMPT_LAYOUT=\"${PROMPT_LAYOUT}\""
+    echo "export MODERN_DARK_PRO_NERD_FONTS=${NERD_FONTS}"
+    echo "export MODERN_DARK_PRO_SHOW_CLOCK=${SHOW_CLOCK}"
+    echo "export MODERN_DARK_PRO_CLOCK_POSITION=\"${CLOCK_POS}\""
+    echo "export MODERN_DARK_PRO_CLICKABLE_PATH=${CLICKABLE}"
+    echo "export MODERN_DARK_PRO_CLICKABLE_GIT=${CLICKABLE}"
+    mdp_exports
+    echo ""
+} > "$cfg_file"
 
 # Filter existing theme lines from ~/.zshrc into temp file
 cleaned_zshrc=$(mktemp)
@@ -318,11 +397,23 @@ grep -v "^ZSH_THEME=" "$ZSHRC" | grep -v -E '^export MODERN_DARK_PRO_(VARIANT|PI
 tmp_file=$(mktemp)
 TMP_FILES+=("$tmp_file")
 
-# Insert cfg_file before "source $ZSH/oh-my-zsh.sh"
-if grep -q "source \$ZSH/oh-my-zsh.sh" "$cleaned_zshrc"; then
+# Insert cfg_file before Oh My Zsh source (quoted or unquoted), or before plugin loader line
+omz_re='(source|\.)[[:space:]]+["'\'']?\$\{?ZSH\}?/oh-my-zsh\.sh'
+plugin_re='(modern-dark-pro-capsule\.plugin\.zsh|dvigo/modern-dark-pro-capsule-ohmyzsh)'
+inserted=false
+if grep -qE "$omz_re" "$cleaned_zshrc"; then
     while IFS= read -r line || [[ -n "$line" ]]; do
-        if [[ "$line" =~ source\ \$ZSH/oh-my-zsh\.sh ]]; then
+        if [ "$inserted" = false ] && [[ "$line" =~ $omz_re ]]; then
             cat "$cfg_file" >> "$tmp_file"
+            inserted=true
+        fi
+        echo "$line" >> "$tmp_file"
+    done < "$cleaned_zshrc"
+elif [ "$HAS_PLUGIN_LOADER" = true ]; then
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        if [ "$inserted" = false ] && [[ "$line" =~ $plugin_re ]]; then
+            cat "$cfg_file" >> "$tmp_file"
+            inserted=true
         fi
         echo "$line" >> "$tmp_file"
     done < "$cleaned_zshrc"

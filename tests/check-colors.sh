@@ -80,6 +80,15 @@ check "cycle left wrap"  15 "$(mdp_cycle 0 -1)"
 check "cycle from 200 right" 0  "$(mdp_cycle 200 1)"
 check "cycle from 200 left"  15 "$(mdp_cycle 200 -1)"
 
+# mdp_cycle_256 and curated presets
+check "cycle256 forward"     76  "$(mdp_cycle_256 75 1)"
+check "cycle256 wrap up"     0   "$(mdp_cycle_256 255 1)"
+check "cycle256 wrap down"   255 "$(mdp_cycle_256 0 -1)"
+preset_dracula=$(mdp_apply_preset 2; echo "${MDP_CUSTOM[1]} ${MDP_CUSTOM[2]}")
+check "preset dracula codes" "117 84" "$preset_dracula"
+preset_nord=$(mdp_apply_preset 3; echo "${MDP_CUSTOM[1]} ${MDP_CUSTOM[2]}")
+check "preset nord codes" "110 108" "$preset_nord"
+
 # render_preview smoke: runs, mentions every layout without error
 for layout in single two-line classic; do
     for pill in round bracket none; do
@@ -266,6 +275,34 @@ check "e2e roundtrip links off" 2 "$(count '^export MODERN_DARK_PRO_CLICKABLE_.*
 seed
 check "e2e 'n' at apply prompt cancels" 0 "$(run_wizard 'n\n')"
 check "e2e cancelled writes nothing"    0 "$(count '^export MODERN_DARK_PRO_')"
+
+# ---- CLI flags: --help, --preview, --dry-run, and quoted OMZ / pure Zsh insertion ----
+help_out=$(bash "$ROOT/wizard.sh" --help)
+check "cli --help exits 0 and prints usage" yes "$([[ "$help_out" == *"--dry-run"* && "$help_out" == *"--preview"* ]] && echo yes || echo no)"
+
+seed 'export MODERN_DARK_PRO_VARIANT="monokai"'
+prev_out=$(HOME="$HOME_T" bash "$ROOT/wizard.sh" --preview --lang=en)
+check "cli --preview shows branch" yes "$([[ "$prev_out" == *"main"* ]] && echo yes || echo no)"
+
+seed
+dry_out=$(HOME="$HOME_T" bash "$ROOT/wizard.sh" --dry-run --lang=en </dev/null)
+check "cli --dry-run prints config" yes "$([[ "$dry_out" == *'export MODERN_DARK_PRO_VARIANT='* ]] && echo yes || echo no)"
+check "cli --dry-run leaves .zshrc untouched" 0 "$(count '^export MODERN_DARK_PRO_')"
+
+# Quoted source "$ZSH/oh-my-zsh.sh" puts config BEFORE the source line
+printf '%s\n' 'export ZSH="$HOME/.oh-my-zsh"' 'source "$ZSH/oh-my-zsh.sh"' > "$HOME_T/.zshrc"
+check "e2e quoted omz exit 0" 0 "$(run_wizard 'Y\nn\n')"
+var_ln=$(grep -n '^export MODERN_DARK_PRO_VARIANT=' "$HOME_T/.zshrc" | cut -d: -f1)
+src_ln=$(grep -n 'oh-my-zsh\.sh' "$HOME_T/.zshrc" | cut -d: -f1)
+check "e2e quoted omz inserts before source" yes "$([ -n "$var_ln" ] && [ -n "$src_ln" ] && [ "$var_ln" -lt "$src_ln" ] && echo yes || echo no)"
+
+# Standalone pure Zsh plugin loader omits ZSH_THEME and inserts exports before plugin source
+printf '%s\n' 'source ~/.zsh/modern-dark-pro-capsule/modern-dark-pro-capsule.plugin.zsh' > "$HOME_T/.zshrc"
+check "e2e pure zsh exit 0" 0 "$(run_wizard 'Y\nn\n')"
+check "e2e pure zsh omits ZSH_THEME" 0 "$(count '^ZSH_THEME=')"
+var_ln=$(grep -n '^export MODERN_DARK_PRO_VARIANT=' "$HOME_T/.zshrc" | cut -d: -f1)
+src_ln=$(grep -n 'modern-dark-pro-capsule\.plugin\.zsh' "$HOME_T/.zshrc" | cut -d: -f1)
+check "e2e pure zsh inserts before plugin" yes "$([ -n "$var_ln" ] && [ -n "$src_ln" ] && [ "$var_ln" -lt "$src_ln" ] && echo yes || echo no)"
 
 # ---- language detection: LC_ALL > LC_MESSAGES > LANG, --lang overrides ----
 wizard_lang() { # env assignments... -- extra wizard args -> language code shown in the header

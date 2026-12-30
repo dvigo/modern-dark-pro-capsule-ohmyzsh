@@ -205,8 +205,25 @@ mdp_row_value() {
     esac
 }
 
+# mdp_pad_spaces <label> <target-width>: print spaces so UTF-8/CJK labels align cleanly
+mdp_pad_spaces() {
+    local lbl="$1" target="$2" width pad
+    if [ "${LANG_CODE:-en}" = zh ]; then
+        # Count ASCII vs wide CJK characters (approx 2 columns per non-ASCII char)
+        local ascii_only non_ascii
+        ascii_only="${lbl//[^ -~]/}"
+        non_ascii=$(( ${#lbl} - ${#ascii_only} ))
+        width=$(( ${#ascii_only} + non_ascii * 2 ))
+    else
+        width=${#lbl}
+    fi
+    pad=$(( target - width ))
+    if [ "$pad" -lt 1 ]; then pad=1; fi
+    printf '%*s' "$pad" ''
+}
+
 mdp_menu_draw() {
-    local cur="$1" r marker val
+    local cur="$1" r marker val lbl pad
     printf '\033[H\033[2J'
     printf '%b\n\n' "${BOLD}${CYAN}${T_TITLE}${RESET}  ${DIM}(${LANG_CODE})${RESET}"
     render_preview
@@ -215,15 +232,17 @@ mdp_menu_draw() {
         if ! mdp_row_visible "$r"; then continue; fi
         marker="  "
         if [ "$r" -eq "$cur" ]; then marker="> "; fi
+        lbl="$(mdp_row_label "$r")"
+        pad="$(mdp_pad_spaces "$lbl" 24)"
         case "$r" in
             1) val="${DIM}${T_M_EDIT_HINT}${RESET}" ;;
             8 | 9) val="" ;;
             *) val="< $(mdp_row_value "$r") >" ;;
         esac
         if [ "$r" -eq "$cur" ]; then
-            printf '%b%s%-18s %b%b\n' "$BOLD" "$marker" "$(mdp_row_label "$r")" "$val" "$RESET"
+            printf '%b%s%s%s%b%b\n' "$BOLD" "$marker" "$lbl" "$pad" "$val" "$RESET"
         else
-            printf '%s%-18s %b\n' "$marker" "$(mdp_row_label "$r")" "$val"
+            printf '%s%s%s%b\n' "$marker" "$lbl" "$pad" "$val"
         fi
     done
     echo ""
@@ -256,11 +275,11 @@ mdp_menu() {
         mdp_menu_draw "$cur"
         mdp_read_key
         case "$MDP_KEY" in
-            UP) cur=$(mdp_move "$cur" -1) ;;
-            DOWN) cur=$(mdp_move "$cur" 1) ;;
-            LEFT) mdp_change "$cur" -1 ;;
-            RIGHT) mdp_change "$cur" 1 ;;
-            ENTER)
+            UP | k) cur=$(mdp_move "$cur" -1) ;;
+            DOWN | j) cur=$(mdp_move "$cur" 1) ;;
+            LEFT | h) mdp_change "$cur" -1 ;;
+            RIGHT | l) mdp_change "$cur" 1 ;;
+            ENTER | " ")
                 case "$cur" in
                     1) mdp_edit_colors ;;
                     8) return 0 ;;

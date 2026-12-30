@@ -161,7 +161,10 @@ The theme includes an interactive terminal setup tool: one full-screen menu with
 ```bash
 "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/themes/modern-dark-pro-capsule/wizard.sh"
 # Or from inside the cloned repo:
-./wizard.sh
+./wizard.sh            # Interactive full-screen wizard
+./wizard.sh --preview  # Render live preview of your current ~/.zshrc config
+./wizard.sh --dry-run  # Test the wizard and print config without editing ~/.zshrc
+./wizard.sh --help     # Show all CLI flags and shortcuts
 ```
 
 ### Features:
@@ -180,8 +183,8 @@ The theme includes an interactive terminal setup tool: one full-screen menu with
 
 | Key | Action |
 | :--- | :--- |
-| `↑` / `↓` | Move between settings |
-| `←` / `→` or `Enter` | Change the selected value |
+| `↑` / `↓` or `k` / `j` | Move between settings |
+| `←` / `→` or `h` / `l` or `Space` / `Enter` | Change the selected value |
 | `Enter` on *Edit colors* | Open the custom color editor |
 | `s` | Save (shows a summary, asks before writing `~/.zshrc`, offers to reload) |
 | `q` / `Esc` | Quit (asks to discard if you changed something) |
@@ -193,11 +196,13 @@ Pick **custom** as the color scheme, or press `Enter` on **Edit colors**, to cho
 
 | Key | Action |
 | :--- | :--- |
-| `↑` / `↓` | Select item (`connector`, `path`, `git branch`, `success`, `warning`, `error`, `exec time`, `text`) |
-| `←` / `→` | Cycle the 16 ANSI colors |
+| `↑` / `↓` or `k` / `j` | Select item (`connector`, `path`, `git branch`, `success`, `warning`, `error`, `exec time`, `text`) |
+| `←` / `→` or `h` / `l` | Cycle the 16 ANSI colors |
+| `[` / `]` | Step through all 256 xterm colors (`0–255`) |
+| `p` | Cycle curated 256-color presets (**Night**, **Monokai**, **Dracula**, **Nord**, **Catppuccin**) |
 | `a` | Type a 256-color code (`0–255`) |
 | `r` / `c` | Reset item / reset all (to Night) |
-| `Enter` | Done |
+| `Enter` / `q` / `Esc` | Done |
 
 The wizard writes `MODERN_DARK_PRO_VARIANT="custom"` and one `MODERN_DARK_PRO_COLOR_<ITEM>="<0-255>"` per item. You can also set them by hand in `~/.zshrc`; invalid values fall back to the Night color, and solid round capsules automatically pick light or dark text for contrast.
 

@@ -320,6 +320,28 @@ check "lang LC_ALL beats LC_MESSAGES" de "$(wizard_lang LC_ALL=de_DE.UTF-8 LC_ME
 check "lang LANG alone"               es "$(wizard_lang LANG=es_ES.UTF-8 --)"
 check "lang --lang overrides env"     zh "$(wizard_lang LC_ALL=de_DE.UTF-8 -- --lang=zh)"
 
+# ---- Git branch, diff stats, and OSC 8 prompt rendering (regression tests) ----
+GIT_T="$TMP/gitrepo"
+mkdir -p "$GIT_T"
+(
+    cd "$GIT_T"
+    git init -q -b release/v1.1.0
+    git config user.email "test@example.com"
+    git config user.name "Test"
+    git remote add origin "git@github.com:dvigo/demo.git"
+    printf 'line1\nline2\n' > a.txt
+    git add a.txt && git commit -q -m "init"
+    printf 'line1\nchanged\nadded\n' > a.txt
+    touch staged_empty.txt && git add staged_empty.txt
+    echo "untracked" > u.txt
+)
+git_top=$(cd "$GIT_T" && env MODERN_DARK_PRO_CLICKABLE_GIT=true MODERN_DARK_PRO_CLICKABLE_PATH=true \
+    zsh -f -c 'setopt BASH_REMATCH; source "$1"; _modern_dark_pro_precmd; print -r -- "$_MODERN_DARK_PRO_TOP_LINE"' _ "$THEME")
+check "git branch capsule renders with clickable git + remote" yes "$([[ "$git_top" == *"release/v1.1.0"* ]] && echo yes || echo no)"
+check "git clickable link points to github tree" yes "$([[ "$git_top" == *"https://github.com/dvigo/demo/tree/release/v1.1.0"* ]] && echo yes || echo no)"
+check "git changes capsule shows files, +ins, -del, ?untracked" yes "$([[ "$git_top" == *"+2"* && "$git_top" == *"-1"* && "$git_top" == *"?1"* ]] && echo yes || echo no)"
+check "osc8 hyperlinks emit real ESC, never literal \\e" yes "$([[ "$git_top" != *'\e]8;;'* && "$git_top" == *$'\e'"]8;;"* ]] && echo yes || echo no)"
+
 # ---- menu via a real pty ----
 if command -v python3 >/dev/null 2>&1; then
     pty_out=$(python3 "$ROOT/tests/check-menu.py" 2>&1); pty_rc=$?

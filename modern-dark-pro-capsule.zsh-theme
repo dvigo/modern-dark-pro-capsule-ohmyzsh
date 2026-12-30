@@ -236,6 +236,7 @@ function _modern_dark_pro_make_pill() {
 
 # Dynamic Git Status Caching Variables
 _MODERN_DARK_PRO_GIT_BRANCH=""
+_MODERN_DARK_PRO_GIT_RAW_BRANCH=""
 _MODERN_DARK_PRO_GIT_AHEAD=0
 _MODERN_DARK_PRO_GIT_BEHIND=0
 _MODERN_DARK_PRO_GIT_FILES=0
@@ -245,6 +246,8 @@ _MODERN_DARK_PRO_GIT_UNTRACKED=0
 
 # Updates git cache in precmd to keep the prompt blazingly fast
 function _modern_dark_pro_update_git() {
+  setopt local_options no_bash_rematch no_ksh_arrays
+
   # Fast pure-Zsh check for .git in PWD or any ancestor (zero forks outside Git repos)
   if [[ -z "${GIT_DIR}" ]]; then
     local check_dir="${PWD}" found_git=0
@@ -258,6 +261,7 @@ function _modern_dark_pro_update_git() {
     done
     if (( ! found_git )); then
       _MODERN_DARK_PRO_GIT_BRANCH=""
+      _MODERN_DARK_PRO_GIT_RAW_BRANCH=""
       return
     fi
   fi
@@ -268,6 +272,7 @@ function _modern_dark_pro_update_git() {
   in_work_tree="${rev_info%%$'\n'*}"
   if [[ "${in_work_tree}" != "true" ]]; then
     _MODERN_DARK_PRO_GIT_BRANCH=""
+    _MODERN_DARK_PRO_GIT_RAW_BRANCH=""
     return
   fi
   git_dir="${rev_info#*$'\n'}"
@@ -296,21 +301,26 @@ function _modern_dark_pro_update_git() {
     fi
   fi
 
-  # Single git status call for branch header, ahead/behind, and untracked count
+  # Single git status call for branch header, ahead/behind, and file counts
   local git_status_out branch_line
   git_status_out=$(git status --porcelain -b 2>/dev/null)
   branch_line="${git_status_out%%$'\n'*}"
 
+  # Parse branch name safely (handles slashes, dots like release/v1.1.0, and initial commits)
   local ref=""
-  if [[ "${branch_line}" =~ '^## No commits yet on (.+)$' ]]; then
-    ref="${match[1]}"
-  elif [[ "${branch_line}" =~ '^## ([^. ]+)' ]]; then
-    ref="${match[1]}"
+  if [[ "${branch_line}" == "## "* ]]; then
+    ref="${branch_line#\#\# }"
+    ref="${ref#No commits yet on }"
+    ref="${ref#Initial commit on }"
+    ref="${ref%%...*}"
+    ref="${ref%% \[*}"
   fi
 
-  if [[ -z "${ref}" || "${ref}" == "HEAD" ]]; then
+  if [[ -z "${ref}" || "${ref}" == "HEAD" || "${ref}" == "HEAD (no branch)" ]]; then
     ref=$(git rev-parse --short HEAD 2>/dev/null)
   fi
+
+  _MODERN_DARK_PRO_GIT_RAW_BRANCH="${ref}"
 
   # Check active Git operations (Rebase, Merge, Cherry-Pick, Bisect, Revert)
   if [[ -n "${git_dir}" ]]; then
@@ -347,13 +357,13 @@ function _modern_dark_pro_update_git() {
     _MODERN_DARK_PRO_GIT_BEHIND="${match[1]}"
   fi
 
-  # Parse git diff shortstat
+  # Parse git diff shortstat (falls back to --cached on initial repo with no HEAD yet)
   _MODERN_DARK_PRO_GIT_FILES=0
   _MODERN_DARK_PRO_GIT_INSERTIONS=0
   _MODERN_DARK_PRO_GIT_DELETIONS=0
 
   local diff_stat
-  diff_stat=$(git diff HEAD --shortstat 2>/dev/null)
+  diff_stat=$(git diff HEAD --shortstat 2>/dev/null || git diff --cached --shortstat 2>/dev/null)
   if [[ -n "${diff_stat}" ]]; then
     if [[ "${diff_stat}" =~ '([0-9]+) file' ]]; then
       _MODERN_DARK_PRO_GIT_FILES="${match[1]}"
@@ -366,12 +376,18 @@ function _modern_dark_pro_update_git() {
     fi
   fi
 
-  # Count untracked files natively in Zsh from the same git status output
+  # Count untracked and tracked-changed files natively in Zsh from the same git status output
   _MODERN_DARK_PRO_GIT_UNTRACKED=0
   if [[ -n "${git_status_out}" ]]; then
-    local -a untracked_lines
-    untracked_lines=( ${(M)${(f)git_status_out}:#\?\?*} )
+    local -a status_lines untracked_lines tracked_lines
+    status_lines=( ${(f)git_status_out} )
+    untracked_lines=( ${(M)status_lines:#\?\?*} )
     _MODERN_DARK_PRO_GIT_UNTRACKED=${#untracked_lines}
+    # Catch staged/renamed/empty modified tracked files even if diff shortstat is 0
+    tracked_lines=( ${${status_lines:#\#\#*}:#\?\?*} )
+    if (( ${#tracked_lines} > _MODERN_DARK_PRO_GIT_FILES )); then
+      _MODERN_DARK_PRO_GIT_FILES=${#tracked_lines}
+    fi
   fi
 }
 
@@ -386,7 +402,8 @@ function _modern_dark_pro_path_capsule() {
   
   local path_block="${path_val}${lock}"
   if [[ -n "${_MODERN_DARK_PRO_PATH_URL}" ]]; then
-    path_block="%{\e]8;;${_MODERN_DARK_PRO_PATH_URL}\e\\%}${path_block}%{\e]8;;\e\\%}"
+    local esc=$'\e'
+    path_block="%{${esc}]8;;${_MODERN_DARK_PRO_PATH_URL}${esc}\\%}${path_block}%{${esc}]8;;${esc}\\%}"
   fi
 
   _modern_dark_pro_make_pill "${COLOR_PATH}" "${MODERN_DARK_PRO_DIR_SYMBOL}" "${path_block}"
@@ -413,8 +430,7 @@ function _modern_dark_pro_git_branch_capsule() {
   
   local git_url=""
   if [[ "${MODERN_DARK_PRO_CLICKABLE_GIT}" == "true" && -n "${_MODERN_DARK_PRO_CACHED_GIT_REMOTE}" && -z "${SSH_CONNECTION}" && -z "${SSH_CLIENT}" && -z "${SSH_TTY}" ]]; then
-    local REPLY
-    _modern_dark_pro_urlencode "${branch_info}"
+    _modern_dark_pro_urlencode "${_MODERN_DARK_PRO_GIT_RAW_BRANCH:-${branch_info}}"
     local escaped_ref="${REPLY//\%/%%}"
     if [[ "${_MODERN_DARK_PRO_CACHED_GIT_REMOTE}" == *"bitbucket"* ]]; then
       git_url="${_MODERN_DARK_PRO_CACHED_GIT_REMOTE}/src/${escaped_ref}"
@@ -424,7 +440,8 @@ function _modern_dark_pro_git_branch_capsule() {
   fi
 
   if [[ -n "${git_url}" ]]; then
-    content="%{\e]8;;${git_url}\e\\%}${content}%{\e]8;;\e\\%}"
+    local esc=$'\e'
+    content="%{${esc}]8;;${git_url}${esc}\\%}${content}%{${esc}]8;;${esc}\\%}"
   fi
 
   _modern_dark_pro_make_pill "${COLOR_GIT_BRANCH}" "${MODERN_DARK_PRO_GIT_SYMBOL}" "${content}"
@@ -441,7 +458,7 @@ function _modern_dark_pro_git_changes_capsule() {
     return
   fi
 
-  # E.g. "5 • +97 -1"
+  # E.g. "5 • +97 -1" or "2 • +1 ?1"
   local content="${total_files}"
   
   if [[ ${_MODERN_DARK_PRO_GIT_INSERTIONS} -gt 0 || ${_MODERN_DARK_PRO_GIT_DELETIONS} -gt 0 ]]; then
@@ -456,7 +473,7 @@ function _modern_dark_pro_git_changes_capsule() {
     content+=" %F{${COLOR_ERROR}}-${_MODERN_DARK_PRO_GIT_DELETIONS}%f"
   fi
 
-  if [[ ${_MODERN_DARK_PRO_GIT_UNTRACKED} -gt 0 && ${_MODERN_DARK_PRO_GIT_FILES} -eq 0 ]]; then
+  if [[ ${_MODERN_DARK_PRO_GIT_UNTRACKED} -gt 0 ]]; then
     content+=" %F{${COLOR_WARNING}}?${_MODERN_DARK_PRO_GIT_UNTRACKED}%f"
   fi
 
@@ -762,11 +779,9 @@ function _modern_dark_pro_compute_first_line_padding() {
   local expanded_left="${(%%)left}"
   
   # Strip OSC 8 hyperlinks and ANSI color escape sequences for exact visual width calculation
+  setopt local_options extended_glob no_bash_rematch
   local clean_left="${expanded_left}"
-  while [[ "${clean_left}" =~ $'\x1b\\]8;;[^\x1b]*\x1b\\\\' ]]; do
-    clean_left="${clean_left/$MATCH/}"
-  done
-  setopt local_options extended_glob
+  clean_left="${clean_left//$'\x1b'\]8;;[^$'\x1b']#$'\x1b'\\/}"
   clean_left="${clean_left//$'\x1b'\[[0-9;]##[a-zA-Z]/}"
   local left_width=${(m)#clean_left}
   
